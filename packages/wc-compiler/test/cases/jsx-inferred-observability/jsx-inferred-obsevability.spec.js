@@ -268,7 +268,7 @@ describe('Run WCC For ', function () {
     });
 
     describe('<GreetingSeparate> component with a separately exported class', function () {
-      it('renders the class and generates effects under its declared name', async () => {
+      it('renders the class and generates template references under its declared name', async () => {
         const { html, metadata } = await renderToString(
           new URL('./src/greeting-separate.jsx', import.meta.url),
         );
