@@ -820,6 +820,8 @@ export function parseJsx(
           declaration.id.name
         ) {
           componentName = declaration.id.name;
+        } else if (declaration.type === 'Identifier') {
+          componentName = declaration.name;
         }
       },
       ClassDeclaration(node) {

@@ -267,6 +267,20 @@ describe('Run WCC For ', function () {
       });
     });
 
+    describe('<GreetingSeparate> component with a separately exported class', function () {
+      it('renders the class and generates template references under its declared name', async () => {
+        const { html, metadata } = await renderToString(
+          new URL('./src/greeting-separate.jsx', import.meta.url),
+        );
+        const source = metadata['wcc-greeting-separate-jsx'].source;
+
+        expect(html).to.contain('Hello World 👋');
+        expect(source).to.contain('GreetingSeparate.$$tmpl');
+        expect(source).not.to.contain('undefined.$$tmpl');
+        expect(source).to.contain('attributeChangedCallback');
+      });
+    });
+
     describe('<GreetingDisabled> component with Inferred Observability disabled', function () {
       it('should not generate observability output when inferredObservability is false', async () => {
         const { html, metadata } = await renderToString(
