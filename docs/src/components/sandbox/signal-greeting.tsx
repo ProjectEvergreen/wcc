@@ -1,11 +1,15 @@
 export const inferredObservability = true;
 
 export default class SignalGreeting extends HTMLElement {
-  name;
+  #name;
 
   constructor() {
     super();
-    this.name = new Signal.State('World');
+    this.#name = new Signal.State('World');
+  }
+
+  setName(name: string) {
+    this.#name.set(name);
   }
 
   connectedCallback() {
@@ -17,14 +21,14 @@ export default class SignalGreeting extends HTMLElement {
   }
 
   render() {
-    const { name } = this;
+    const name = this.#name;
 
     return (
       <h3 style="text-align: center" data-name={name.get()}>
-        Hello {name.get()} 👋
+        Hello {this.#name.get()} 👋
       </h3>
     );
   }
 }
 
-customElements.define('sb-signal-greeting-jsx', SignalGreeting);
+customElements.define('sb-signal-greeting-tsx', SignalGreeting);

@@ -1,6 +1,6 @@
 type Day = { date: number | null; events: string[] };
 
-export default class ConditionalCalendar extends HTMLElement {
+export default class Calendar extends HTMLElement {
   #showEvents = true;
 
   connectedCallback() {
@@ -38,4 +38,4 @@ export default class ConditionalCalendar extends HTMLElement {
   }
 }
 
-customElements.define('sb-conditional-calendar-tsx', ConditionalCalendar);
+customElements.define('sb-calendar-tsx', Calendar);

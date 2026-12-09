@@ -20,16 +20,14 @@ export default class CardJsx extends HTMLElement {
   }
 
   connectedCallback() {
-    if (!this.shadowRoot) {
-      console.warn('NO shadowRoot detected for card.jsx!');
-      this.thumbnail = this.getAttribute('thumbnail');
-      this.title = this.getAttribute('title');
+    this.thumbnail = this.getAttribute('thumbnail');
+    this.title = this.getAttribute('title');
 
+    if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
-      this.render();
-    } else {
-      console.log('SUCCESS, shadowRoot detected for card.jsx!');
     }
+
+    this.render();
   }
 
   render() {

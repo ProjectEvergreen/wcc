@@ -1,6 +1,6 @@
 export const inferredObservability = true;
 
-export default class CommentThread extends HTMLElement {
+export default class Comments extends HTMLElement {
   #selected = new Signal.State('');
   open;
   label;
@@ -23,7 +23,7 @@ export default class CommentThread extends HTMLElement {
     this.open.set(!this.open.get());
   }
 
-  #selectReply(author) {
+  #selectReply(author: string) {
     this.#selected.set(`Selected reply by ${author}`);
   }
 
@@ -59,4 +59,4 @@ export default class CommentThread extends HTMLElement {
   }
 }
 
-customElements.define('sb-comment-thread-jsx', CommentThread);
+customElements.define('sb-comments-tsx', Comments);

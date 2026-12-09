@@ -32,4 +32,4 @@ export default class PrivateCounter extends HTMLElement {
   }
 }
 
-customElements.define('sb-private-counter-jsx', PrivateCounter);
+customElements.define('sb-private-counter-tsx', PrivateCounter);

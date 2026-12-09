@@ -21,21 +21,22 @@
     </script>
     <script type="module" src="../scripts/sandbox.js"></script>
 
-    <script type="module" src="../components/sandbox/this-counter.jsx"></script>
+    <script type="module" src="../components/sandbox/card.jsx"></script>
+    <script
+      type="module"
+      src="../components/sandbox/feature-card.tsx"
+      data-gwd-opt="static"
+    ></script>
+    <script type="module" src="../components/sandbox/comments.tsx"></script>
+    <script type="module" src="../components/sandbox/calendar.tsx"></script>
+    <script
+      type="module"
+      src="../components/sandbox/picture-frame.js"
+      data-gwd-opt="static"
+    ></script>
+    <script type="module" src="../components/sandbox/private-counter.tsx"></script>
     <script type="module" src="../components/sandbox/signal-counter.tsx"></script>
     <script type="module" src="../components/sandbox/signal-greeting.tsx"></script>
-    <script type="module" src="../components/sandbox/header.js"></script>
-    <script type="module" src="../components/sandbox/card.js"></script>
-    <script type="module" src="../components/sandbox/picture-frame.js"></script>
-    <script type="module" src="../components/sandbox/header.jsx"></script>
-    <script type="module" src="../components/sandbox/comment.jsx"></script>
-    <script type="module" src="../components/sandbox/comment-thread.jsx"></script>
-    <script type="module" src="../components/sandbox/conditional-calendar.tsx"></script>
-    <script type="module" src="../components/sandbox/mixed-children.jsx"></script>
-    <script type="module" src="../components/sandbox/private-counter.jsx"></script>
-    <script type="module" src="../components/sandbox/private-signal-counter.tsx"></script>
-    <script type="module" src="../components/sandbox/card.jsx"></script>
-    <script type="module" src="../components/sandbox/signal-counter.jsx"></script>
   </head>
 
   <body>
@@ -43,186 +44,111 @@
       <header class="sandbox-header">
         <h1>Sandbox</h1>
       </header>
+
       <div class="sandbox-workspace">
         <aside class="sandbox-sidebar" aria-label="Example library">
-          <label for="example-search">Find an example</label>
-          <input id="example-search" type="search" placeholder="Search examples…" />
-          <p class="example-count" role="status">12 examples</p>
           <nav aria-label="Examples">
-            <section class="example-group">
-              <h3>Reactivity</h3>
-              <ul>
-                <li><a href="#signal-counter">Signal counter</a></li>
-                <li><a href="#greeting">Reactive greeting</a></li>
-                <li><a href="#light-counter">Light DOM counter</a></li>
-                <li><a href="#this-references">This references & aliases</a></li>
-                <li><a href="#private-members">Private members</a></li>
-              </ul>
-            </section>
-            <section class="example-group">
-              <h3>Rendering</h3>
-              <ul>
-                <li><a href="#headers">Static headers</a></li>
-                <li><a href="#cards">Shadow DOM cards</a></li>
-                <li><a href="#slots">Slotted content</a></li>
-              </ul>
-            </section>
-            <section class="example-group">
-              <h3>Templates</h3>
-              <ul>
-                <li><a href="#comments">HTML interpolation</a></li>
-                <li><a href="#replies">Lists & signals</a></li>
-                <li><a href="#calendar">Conditional calendar</a></li>
-                <li><a href="#mixed-children">Mixed child arrays</a></li>
-              </ul>
-            </section>
+            <ul class="example-list">
+              <li><a href="#cards">Card</a></li>
+              <li><a href="#feature-card">Feature Card</a></li>
+              <li><a href="#replies">Comments</a></li>
+              <li><a href="#calendar">Calendar</a></li>
+              <li><a href="#slots">Picture Frame</a></li>
+              <li><a href="#private-members">Private Counter</a></li>
+              <li><a href="#signal-counter">Signal Counter</a></li>
+              <li><a href="#greeting">Signal Greeting</a></li>
+            </ul>
           </nav>
-          <p id="search-empty" hidden>No matching examples.</p>
         </aside>
+
         <div class="sandbox-stage">
-          <section class="example" id="signal-counter" aria-labelledby="signal-counter-title">
-            <header class="example-heading">
-              <p class="eyebrow">Reactivity <span>/</span> TSX · Shadow DOM</p>
-              <h2 id="signal-counter-title">Signal counter</h2>
-            </header>
-            <div class="example-preview">
-              <sb-signal-counter-tsx count="3"></sb-signal-counter-tsx>
-
-              <button class="reset" id="signal-counter-reset">Random Reset</button>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>&lt;sb-signal-counter-tsx
-  count="3"
-&gt;&lt;/sb-signal-counter-tsx&gt;</code></pre>
-            </details>
-          </section>
-          <section class="example" id="greeting" aria-labelledby="greeting-title">
-            <header class="example-heading">
-              <p class="eyebrow">Reactivity <span>/</span> TSX · Shadow DOM</p>
-              <h2 id="greeting-title">Reactive greeting</h2>
-            </header>
-            <div class="example-preview">
-              <label for="signal-greeting-input">Your name</label>
-              <input id="signal-greeting-input" placeholder="World" autocomplete="off" />
-              <sb-signal-greeting-jsx></sb-signal-greeting-jsx>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>&lt;sb-signal-greeting-jsx name="World"&gt;&lt;/sb-signal-greeting-jsx&gt;</code></pre>
-            </details>
-          </section>
-          <section class="example" id="light-counter" aria-labelledby="light-counter-title">
-            <header class="example-heading">
-              <p class="eyebrow">Reactivity <span>/</span> JSX · Light DOM</p>
-              <h2 id="light-counter-title">Light DOM counter</h2>
-            </header>
-            <div class="example-preview">
-              <sb-signal-counter-jsx count="3"></sb-signal-counter-jsx>
-
-              <button class="reset" id="signal-counter-jsx-reset">Random Reset</button>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>&lt;sb-signal-counter-jsx
-  count="3"
-&gt;&lt;/sb-signal-counter-jsx&gt;</code></pre>
-            </details>
-          </section>
-          <section class="example" id="this-references" aria-labelledby="this-references-title">
-            <header class="example-heading">
-              <p class="eyebrow">Reactivity <span>/</span> JSX · Signals</p>
-              <h2 id="this-references-title">This references &amp; aliases</h2>
-            </header>
-            <div class="example-preview">
-              <sb-this-counter-jsx></sb-this-counter-jsx>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>const { count: total } = this;
-&lt;button title={total.get()} onclick={() =&gt; this.increment()}&gt;Increment&lt;/button&gt;
-&lt;p&gt;Alias count: {total.get()}&lt;/p&gt;
-&lt;p&gt;The count is {this.count.get()}&lt;/p&gt;</code></pre>
-            </details>
-          </section>
-          <section class="example" id="private-members" aria-labelledby="private-members-title">
-            <header class="example-heading">
-              <p class="eyebrow">Reactivity <span>/</span> JSX / TSX · Private fields</p>
-              <h2 id="private-members-title">Private members</h2>
-            </header>
-            <div class="example-preview variants">
-              <div class="variant">
-                <h3>Private fields</h3>
-                <sb-private-counter-jsx></sb-private-counter-jsx>
-              </div>
-              <div class="variant">
-                <h3>Private fields + signals</h3>
-                <sb-private-signal-counter-tsx></sb-private-signal-counter-tsx>
-              </div>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>&lt;sb-private-counter-jsx&gt;&lt;/sb-private-counter-jsx&gt;
-&lt;sb-private-signal-counter-tsx&gt;&lt;/sb-private-signal-counter-tsx&gt;</code></pre>
-            </details>
-          </section>
-          <section class="example" id="headers" aria-labelledby="headers-title">
-            <header class="example-heading">
-              <p class="eyebrow">Rendering <span>/</span> HTML / JSX · Light DOM</p>
-              <h2 id="headers-title">Static headers</h2>
-            </header>
-            <div class="example-preview variants">
-              <div class="variant">
-                <h3>HTML</h3>
-                <sb-header></sb-header>
-              </div>
-              <div class="variant">
-                <h3>JSX</h3>
-                <sb-header-jsx></sb-header-jsx>
-              </div>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>&lt;sb-header&gt;&lt;/sb-header&gt;
-
-&lt;sb-header-jsx&gt;&lt;/sb-header-jsx&gt;</code></pre>
-            </details>
-          </section>
           <section class="example" id="cards" aria-labelledby="cards-title">
             <header class="example-heading">
-              <p class="eyebrow">Rendering <span>/</span> HTML / JSX · Shadow DOM</p>
-              <h2 id="cards-title">Shadow DOM cards</h2>
+              <p class="eyebrow">JSX · Shadow DOM</p>
+              <h2 id="cards-title">card.jsx</h2>
             </header>
-            <div class="example-preview variants">
-              <div class="variant">
-                <h3>HTML</h3>
-                <sb-card title="WCC" thumbnail="/assets/wcc-logo-og.png"></sb-card>
-              </div>
-              <div class="variant">
-                <h3>JSX</h3>
-                <sb-card-jsx
-                  title="Compiler in action"
-                  thumbnail="/assets/wcc-splash.png"
-                ></sb-card-jsx>
-              </div>
+            <div class="example-preview">
+              <sb-card-jsx
+                title="Compiler in action"
+                thumbnail="/assets/wcc-splash.png"
+              ></sb-card-jsx>
             </div>
             <details class="example-code">
               <summary>Example code</summary>
-              <pre><code>&lt;sb-card
-  title="WCC"
-  thumbnail="/assets/wcc-logo-og.png"
-&gt;&lt;/sb-card&gt;
-
-&lt;sb-card-jsx
+              <pre><code>&lt;sb-card-jsx
   title="Compiler in action"
   thumbnail="/assets/wcc-splash.png"
 &gt;&lt;/sb-card-jsx&gt;</code></pre>
             </details>
           </section>
+
+          <section class="example" id="feature-card" aria-labelledby="feature-card-title">
+            <header class="example-heading">
+              <p class="eyebrow">TSX · Light DOM · innerHTML</p>
+              <h2 id="feature-card-title">feature-card.tsx</h2>
+            </header>
+            <div class="example-preview">
+              <sb-feature-card-tsx heading="HTML composition">
+                <p>Render <strong>rich content</strong> supplied by the page.</p>
+                <ul>
+                  <li>Preserve <em>nested markup</em>.</li>
+                  <li>Include <a href="/docs/">links</a> and <code>inline code</code>.</li>
+                </ul>
+              </sb-feature-card-tsx>
+            </div>
+            <details class="example-code">
+              <summary>Example code</summary>
+              <pre><code>const heading = this.getAttribute('heading') ?? '';
+const { innerHTML } = this;
+
+return (
+  &lt;article class="feature-card"&gt;
+    &lt;h3&gt;
+      &lt;span aria-hidden="true" innerHTML={icon}&gt;&lt;/span&gt;
+      &lt;span&gt;{heading}&lt;/span&gt;
+    &lt;/h3&gt;
+    &lt;div innerHTML={innerHTML}&gt;&lt;/div&gt;
+  &lt;/article&gt;
+);</code></pre>
+            </details>
+          </section>
+
+          <section class="example" id="replies" aria-labelledby="replies-title">
+            <header class="example-heading">
+              <p class="eyebrow">TSX · Loops · Signals</p>
+              <h2 id="replies-title">comments.tsx</h2>
+            </header>
+            <div class="example-preview">
+              <sb-comments-tsx></sb-comments-tsx>
+            </div>
+            <details class="example-code">
+              <summary>Example code</summary>
+              <pre><code>{replies.map(({ author, text }) =&gt; (
+  &lt;li&gt;&lt;h4&gt;{author}&lt;/h4&gt;&lt;p&gt;{text}&lt;/p&gt;&lt;/li&gt;
+))}</code></pre>
+            </details>
+          </section>
+
+          <section class="example" id="calendar" aria-labelledby="calendar-title">
+            <header class="example-heading">
+              <p class="eyebrow">TSX · Conditionals</p>
+              <h2 id="calendar-title">calendar.tsx</h2>
+            </header>
+            <div class="example-preview">
+              <sb-calendar-tsx></sb-calendar-tsx>
+            </div>
+            <details class="example-code">
+              <summary>Example code</summary>
+              <pre><code>{showEvents &amp;&amp; day.events.length &gt; 0
+  ? day.events.map((event) =&gt; &lt;p&gt;{event}&lt;/p&gt;)
+  : null}</code></pre>
+            </details>
+          </section>
+
           <section class="example" id="slots" aria-labelledby="slots-title">
             <header class="example-heading">
-              <p class="eyebrow">Rendering <span>/</span> HTML · Light DOM</p>
-              <h2 id="slots-title">Slotted content</h2>
+              <p class="eyebrow">HTML · Light DOM · Static</p>
+              <h2 id="slots-title">picture-frame.js</h2>
             </header>
             <div class="example-preview">
               <sb-picture-frame title="WCC Logo">
@@ -239,71 +165,58 @@
 &lt;/sb-picture-frame&gt;</code></pre>
             </details>
           </section>
-          <section class="example" id="comments" aria-labelledby="comments-title">
+
+          <section class="example" id="private-members" aria-labelledby="private-members-title">
             <header class="example-heading">
-              <p class="eyebrow">Templates <span>/</span> JSX · Interpolation</p>
-              <h2 id="comments-title">HTML interpolation</h2>
+              <p class="eyebrow">TSX · Private fields</p>
+              <h2 id="private-members-title">private-counter.tsx</h2>
             </header>
             <div class="example-preview">
-              <sb-comment-jsx
-                author="Alex"
-                content="Great example! &lt;strong&gt;Thanks for sharing.&lt;/strong&gt;"
-              ></sb-comment-jsx>
+              <sb-private-counter-tsx></sb-private-counter-tsx>
             </div>
             <details class="example-code">
               <summary>Example code</summary>
-              <pre><code>&lt;sb-comment-jsx
-  author="Alex"
-  content="Great example! &amp;lt;strong&amp;gt;Thanks for sharing.&amp;lt;/strong&amp;gt;"
-&gt;&lt;/sb-comment-jsx&gt;</code></pre>
+              <pre><code>&lt;sb-private-counter-tsx&gt;&lt;/sb-private-counter-tsx&gt;</code></pre>
             </details>
           </section>
-          <section class="example" id="replies" aria-labelledby="replies-title">
+
+          <section class="example" id="signal-counter" aria-labelledby="signal-counter-title">
             <header class="example-heading">
-              <p class="eyebrow">Templates <span>/</span> JSX · Loops</p>
-              <h2 id="replies-title">Lists &amp; signals</h2>
+              <p class="eyebrow">TSX · Shadow DOM</p>
+              <h2 id="signal-counter-title">signal-counter.tsx</h2>
             </header>
             <div class="example-preview">
-              <sb-comment-thread-jsx></sb-comment-thread-jsx>
+              <sb-signal-counter-tsx count="3"></sb-signal-counter-tsx>
+
+              <button class="reset" id="signal-counter-reset">Random Reset</button>
             </div>
             <details class="example-code">
               <summary>Example code</summary>
-              <pre><code>{comments.map(({ author, text }) =&gt; (
-  &lt;li&gt;&lt;h4&gt;{author}&lt;/h4&gt;&lt;p&gt;{text}&lt;/p&gt;&lt;/li&gt;
-))}</code></pre>
+              <pre><code>&lt;sb-signal-counter-tsx
+  count="3"
+&gt;&lt;/sb-signal-counter-tsx&gt;</code></pre>
             </details>
           </section>
-          <section class="example" id="calendar" aria-labelledby="calendar-title">
+
+          <section class="example" id="greeting" aria-labelledby="greeting-title">
             <header class="example-heading">
-              <p class="eyebrow">Templates <span>/</span> TSX · Conditionals</p>
-              <h2 id="calendar-title">Conditional calendar</h2>
+              <p class="eyebrow">TSX · Shadow DOM · Private signals</p>
+              <h2 id="greeting-title">signal-greeting.tsx</h2>
             </header>
             <div class="example-preview">
-              <sb-conditional-calendar-tsx></sb-conditional-calendar-tsx>
+              <label for="signal-greeting-input">Enter your name</label>
+              <input id="signal-greeting-input" placeholder="World" autocomplete="off" />
+              <sb-signal-greeting-tsx></sb-signal-greeting-tsx>
             </div>
             <details class="example-code">
               <summary>Example code</summary>
-              <pre><code>{showEvents &amp;&amp; day.events.length &gt; 0
-  ? day.events.map((event) =&gt; &lt;p&gt;{event}&lt;/p&gt;)
-  : null}</code></pre>
-            </details>
-          </section>
-          <section class="example" id="mixed-children" aria-labelledby="mixed-children-title">
-            <header class="example-heading">
-              <p class="eyebrow">Templates <span>/</span> JSX · Arrays</p>
-              <h2 id="mixed-children-title">Mixed child arrays</h2>
-            </header>
-            <div class="example-preview">
-              <sb-mixed-children-jsx></sb-mixed-children-jsx>
-            </div>
-            <details class="example-code">
-              <summary>Example code</summary>
-              <pre><code>const children = [
-  &lt;strong&gt;Rendered as HTML&lt;/strong&gt;,
-  ' | ',
-  '&lt;strong&gt;Displayed as text&lt;/strong&gt;',
-];
-return &lt;p&gt;{children}&lt;/p&gt;;</code></pre>
+              <pre><code>const name = this.#name;
+
+return (
+  &lt;h3 data-name={name.get()}&gt;
+    Hello {this.#name.get()} 👋
+  &lt;/h3&gt;
+);</code></pre>
             </details>
           </section>
         </div>
