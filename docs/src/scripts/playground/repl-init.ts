@@ -44,16 +44,18 @@ customElements.define('wcc-footer', Footer);
 
 const commonSettings = {
   fontFamily: 'Geist-Mono',
-  fontSize: 15,
-  lineHeight: 22,
+  fontSize: 20,
+  lineHeight: 1.5,
   lineNumbersMinChars: 4,
   wordWrap: 'on' as const,
   padding: { top: 14, bottom: 14 },
   scrollBeyondLastLine: false,
+  // Standalone Monaco uses the dotted setting for model-level bracket colors
+  'bracketPairColorization.enabled': false,
   minimap: { enabled: false },
   colorDecorators: false, // Disables hex color swatches and picker
   automaticLayout: true,
-  theme: 'custom-theme',
+  theme: 'night-owl',
 };
 
 const languages = {
@@ -71,8 +73,36 @@ function getExtension(name: string) {
 }
 
 function configureMonaco() {
-  const nightOwlTheme = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
-  monaco.editor.defineTheme('custom-theme', { ...nightOwlTheme, base: 'vs-dark' });
+  const nightOwl = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
+
+  // Prism and Monaco maintain separate Night Owl palettes.
+  // Recheck these mappings against prism-night-owl.css when upgrading prism-themes or monaco-themes.
+  function themeRule(token: string, scope: string, fontStyle = '') {
+    const foreground = nightOwl.rules.find((rule) => rule.token === scope)?.foreground;
+
+    return { token, foreground, fontStyle };
+  }
+
+  monaco.editor.defineTheme('night-owl', {
+    ...nightOwl,
+    inherit: false,
+    rules: [
+      themeRule('comment', 'comment', 'italic'),
+      // Prism uses teal for keywords. Night Owl's default `keyword` scope is purple.
+      themeRule('keyword', 'keyword.control'),
+      themeRule('delimiter', 'punctuation.accessor'),
+      themeRule('type.identifier', 'entity.name.class'),
+      themeRule('string', 'string'),
+      themeRule('number', 'constant.numeric'),
+      themeRule('tag.html', 'entity.name.tag'),
+      themeRule('attribute.name.html', 'entity.other.attribute-name', 'italic'),
+      // Prism gives HTML attribute values the same gold as class names.
+      themeRule('attribute.value.html', 'entity.name.class'),
+      themeRule('tag.css', 'meta.selector', 'italic'),
+      themeRule('attribute.name.css', 'support.type.property-name'),
+      themeRule('attribute.value.number.css', 'constant.numeric'),
+    ],
+  });
 
   const { typescriptDefaults, javascriptDefaults, JsxEmit, ModuleKind, ModuleResolutionKind } =
     monaco.typescript;
