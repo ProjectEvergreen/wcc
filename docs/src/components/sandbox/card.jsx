@@ -1,5 +1,6 @@
 // JSX does not support inline style tags
 // https://stackoverflow.com/questions/27530462/tag-error-react-jsx-style-tag-error-on-render
+// https://github.com/ProjectEvergreen/wcc/issues/136
 const styles = `
   :host .card {
     width: 100%;
@@ -21,7 +22,7 @@ export default class CardJsx extends HTMLElement {
 
   connectedCallback() {
     this.thumbnail = this.getAttribute('thumbnail');
-    this.title = this.getAttribute('title');
+    this.title = this.getAttribute('title') ?? '';
 
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
