@@ -1,6 +1,10 @@
-const sandbox = document.querySelector('.sandbox');
-const examples = [...sandbox.querySelectorAll('.example')];
-const links = [...sandbox.querySelectorAll('nav a')];
+import type SignalGreeting from '../components/sandbox/signal-greeting.tsx';
+
+const sandbox = document.querySelector('.sandbox')!;
+const examples = [...sandbox.querySelectorAll<HTMLElement>('.example')];
+const links = [...sandbox.querySelectorAll<HTMLAnchorElement>('nav a')];
+const greetingInput = sandbox.querySelector<HTMLInputElement>('#signal-greeting-input')!;
+const greeting = sandbox.querySelector<SignalGreeting>('sb-signal-greeting-tsx')!;
 
 function selectExample() {
   const selected = examples.find((example) => `#${example.id}` === location.hash) || examples[0];
@@ -23,10 +27,10 @@ selectExample();
 
 const randomReset = () => String(Math.floor(Math.random() * 100));
 
-sandbox.querySelector('#signal-greeting-input').addEventListener('input', (event) => {
-  sandbox.querySelector('sb-signal-greeting-tsx').setName(event.target.value);
+greetingInput.addEventListener('input', () => {
+  greeting.setName(greetingInput.value);
 });
-sandbox.querySelector('#signal-counter-reset').addEventListener('click', () => {
+sandbox.querySelector('#signal-counter-reset')!.addEventListener('click', () => {
   sandbox.querySelectorAll('sb-signal-counter-tsx').forEach((element) => {
     element.setAttribute('count', randomReset());
   });
