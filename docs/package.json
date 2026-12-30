@@ -30,7 +30,6 @@
     "@greenwood/plugin-import-text": "^0.35.0-alpha.5",
     "@greenwood/plugin-markdown": "^0.35.0-alpha.5",
     "@mapbox/rehype-prism": "^0.8.0",
-    "@noble/hashes": "^1.8.0",
     "@rollup/plugin-commonjs": "^28.0.9",
     "@rollup/plugin-node-resolve": "^15.3.1",
     "@types/node": "^24.0.0",
