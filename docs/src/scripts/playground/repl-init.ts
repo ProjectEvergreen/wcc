@@ -44,7 +44,7 @@ customElements.define('wcc-footer', Footer);
 
 const commonSettings = {
   fontFamily: 'Geist-Mono',
-  fontSize: 20,
+  fontSize: 16,
   lineHeight: 1.5,
   lineNumbersMinChars: 4,
   wordWrap: 'on' as const,
