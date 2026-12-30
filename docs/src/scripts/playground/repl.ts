@@ -8,8 +8,13 @@ import { parse } from 'acorn';
 export { effect } from 'wc-compiler/effect';
 export { Signal } from 'signal-polyfill';
 
-export type PlaygroundFile = { extension: 'js' | 'ts' | 'jsx' | 'tsx'; source: string };
-export type Result = { output: string } | { error: string };
+export type PlaygroundFile = {
+  filename: string;
+  extension: 'js' | 'ts' | 'jsx' | 'tsx';
+  source: string;
+};
+export type Output = { html: string; javascript: string; metadata: string };
+export type Result = Output | { error: string; javascript?: string };
 
 const scope = globalThis as unknown as {
   onmessage: (event: MessageEvent<PlaygroundFile>) => Promise<void>;
@@ -57,17 +62,31 @@ function resolveImports(code: string) {
 
 scope.onmessage = async ({ data }) => {
   let inputURL: string | undefined;
+  let javascript: string | undefined;
 
   try {
-    const code = compileSource(data);
-    inputURL = moduleUrl(resolveImports(code));
+    // Keep the compiled module available even if importing or rendering it fails.
+    javascript = compileSource(data);
+    inputURL = moduleUrl(resolveImports(javascript));
 
-    const { html } = await renderToString(new URL(inputURL), true);
+    const { html, metadata } = await renderToString(new URL(inputURL), true);
     if (html === undefined) throw new Error('Export a custom element class as the default export.');
 
-    scope.postMessage({ output: html });
+    // Serialize URL objects before crossing the worker boundary. The blob expires below.
+    scope.postMessage({
+      html,
+      javascript,
+      metadata: JSON.stringify(
+        metadata,
+        (_, value) => (value === inputURL ? data.filename : value),
+        2,
+      ),
+    });
   } catch (error) {
-    scope.postMessage({ error: error instanceof Error ? error.message : String(error) });
+    scope.postMessage({
+      error: error instanceof Error ? error.message : String(error),
+      javascript,
+    });
   } finally {
     if (inputURL) URL.revokeObjectURL(inputURL);
   }

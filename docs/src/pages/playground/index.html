@@ -10,7 +10,7 @@
     <div class="playground">
       <header class="playground-intro">
         <h1>Playground</h1>
-        <p>Edit a Web Component to see its server-rendered HTML as you type.</p>
+        <p>Edit a Web Component to see its server-rendered HTML, JavaScript and metadata.</p>
         <details id="editor-notes">
           <summary>Editor notes</summary>
           <dl>
@@ -40,9 +40,10 @@
             <div>
               <dt>Read the output</dt>
               <dd>
-                WCC compiles your edits in the browser after a short pause. The HTML pane shows the
-                initial markup before hydration. To try interactive components, visit the
-                <a target="_blank" rel="noopener" href="/sandbox/">sandbox</a>.
+                HTML shows the initial markup before hydration. JavaScript shows the compiled
+                module. <a target="_blank" rel="noopener" href="/docs/#metadata">Metadata</a> uses
+                your filename for temporary module URLs. WCC regenerates <code>source</code>
+                after the worker resolves imports, so formatting and import paths can differ.
               </dd>
             </div>
           </dl>
@@ -90,23 +91,51 @@
           <div id="input-content"></div>
           <p class="editor-status" id="file-language"></p>
         </section>
-        <section aria-label="Rendered HTML">
+        <section aria-label="Compiler output">
           <div class="editor-toolbar">
-            <h2 class="pane-label">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="m6 7-5 5 5 5M18 7l5 5-5 5M14 4l-4 16" />
-              </svg>
-              HTML
-            </h2>
-            <button id="copy-html" type="button" aria-live="polite" disabled>
+            <div role="tablist" aria-label="Compiler output">
+              <button
+                type="button"
+                role="tab"
+                id="html-tab"
+                value="html"
+                aria-controls="output-content"
+                aria-selected="true"
+              >
+                HTML
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="javascript-tab"
+                value="javascript"
+                aria-controls="output-content"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                JavaScript
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="metadata-tab"
+                value="metadata"
+                aria-controls="output-content"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Metadata
+              </button>
+            </div>
+            <button id="copy-output" type="button" aria-live="polite" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <rect x="8" y="8" width="13" height="13" rx="2" />
                 <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
               </svg>
-              <span>Copy HTML</span>
+              <span>Copy</span>
             </button>
           </div>
-          <div id="output-content"></div>
+          <div id="output-content" role="tabpanel" aria-labelledby="html-tab"></div>
           <p class="editor-status" id="playground-status" role="status">Loading editor…</p>
         </section>
       </div>

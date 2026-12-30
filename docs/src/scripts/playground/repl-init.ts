@@ -1,7 +1,7 @@
 import * as monaco from 'monaco-editor';
 import { prettify } from 'htmlfy';
 import { declarations } from './declarations.ts';
-import type { PlaygroundFile, Result } from './repl.ts';
+import type { Output, PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
 import nightOwlThemeSource from '../../../node_modules/monaco-themes/themes/Night Owl.json?type=text';
 
@@ -94,6 +94,7 @@ function configureMonaco() {
       themeRule('type.identifier', 'entity.name.class'),
       themeRule('string', 'string'),
       themeRule('number', 'constant.numeric'),
+      themeRule('string.key.json', 'entity.other.attribute-name'),
       themeRule('tag.html', 'entity.name.tag'),
       themeRule('attribute.name.html', 'entity.other.attribute-name', 'italic'),
       // Prism gives HTML attribute values the same gold as class names.
@@ -183,30 +184,100 @@ function setupRename(inputEditor: monaco.editor.IStandaloneCodeEditor) {
   });
 }
 
-function setupClipboard(outputEditor: monaco.editor.IStandaloneCodeEditor) {
-  const copy = document.getElementById('copy-html') as HTMLButtonElement;
+function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
+  const tabs = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('.editor-toolbar [role="tab"]'),
+  );
+  const copy = document.getElementById('copy-output') as HTMLButtonElement;
   const copyLabel = copy.querySelector('span')!;
   let copyTimer: ReturnType<typeof setTimeout>;
+  let active = tabs[0];
+  let output: Partial<Output> = {};
+
+  function resetCopy() {
+    clearTimeout(copyTimer);
+    copyLabel.textContent = 'Copy';
+    copy.title = `Copy ${active.textContent.trim()}`;
+  }
 
   copy.addEventListener('click', async () => {
-    const html = outputEditor.getValue();
+    const tab = active;
+    const current = output;
     let message: string;
+
     try {
-      await navigator.clipboard.writeText(html);
+      await navigator.clipboard.writeText(editor.getValue());
       message = 'Copied!';
     } catch {
       message = 'Copy failed';
     }
-    if (copy.disabled || html !== outputEditor.getValue()) return;
+
+    if (tab !== active || current !== output) return;
     clearTimeout(copyTimer);
+
     copyLabel.textContent = message;
-    copyTimer = setTimeout(() => (copyLabel.textContent = 'Copy HTML'), 2000);
+    copyTimer = setTimeout(resetCopy, 2000);
   });
 
-  return function setCopyEnabled(enabled: boolean) {
-    clearTimeout(copyTimer);
-    copy.disabled = !enabled;
-    copyLabel.textContent = 'Copy HTML';
+  function display() {
+    const value = output[active.value as keyof Output];
+
+    editor.setValue(value ?? '');
+    copy.disabled = !value;
+
+    resetCopy();
+  }
+
+  function select(tab: HTMLButtonElement) {
+    if (tab === active) return;
+
+    active.tabIndex = -1;
+    active.setAttribute('aria-selected', 'false');
+    active = tab;
+    active.tabIndex = 0;
+    active.setAttribute('aria-selected', 'true');
+    outputContainer.setAttribute('aria-labelledby', active.id);
+
+    const metadata = active.value === 'metadata';
+    monaco.editor.setModelLanguage(editor.getModel()!, metadata ? 'json' : active.value);
+    editor.updateOptions({
+      ariaLabel: `${active.textContent.trim()} output`,
+      // Keep each component's escaped source on one line in the metadata view.
+      wordWrap: metadata ? 'off' : 'on',
+    });
+
+    display();
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      let next: HTMLButtonElement;
+      if (event.key === 'ArrowLeft') next = tabs.at(index - 1)!;
+      else if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+      else if (event.key === 'Home') next = tabs[0];
+      else if (event.key === 'End') next = tabs.at(-1)!;
+      else return;
+
+      event.preventDefault();
+      select(next);
+      next.focus();
+    });
+  });
+
+  return function update(result?: Result) {
+    if (!result) {
+      // Leave the current view in place while typing, but don't copy stale output.
+      output = {};
+      copy.disabled = true;
+      resetCopy();
+      return;
+    }
+    output =
+      'error' in result
+        ? { javascript: result.javascript }
+        : { ...result, html: prettify(result.html) };
+    display();
   };
 }
 
@@ -222,21 +293,27 @@ function initialize() {
     language: 'html',
     ...commonSettings,
     readOnly: true,
-    ariaLabel: 'Rendered HTML output',
+    ariaLabel: 'HTML output',
   });
 
   document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 
   setupRename(inputEditor);
-  const setCopyEnabled = setupClipboard(outputEditor);
+
+  const updateOutput = setupOutput(outputEditor);
   const status = document.getElementById('playground-status')!;
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout>;
 
-  function showError(message: string) {
-    status.dataset.state = 'error';
-    status.textContent = message;
-    outputEditor.setValue('');
+  function showResult(result: Result) {
+    updateOutput(result);
+    if ('error' in result) {
+      status.dataset.state = 'error';
+      status.textContent = result.error;
+    } else {
+      status.dataset.state = 'success';
+      status.textContent = 'Compiled successfully.';
+    }
   }
 
   function compile() {
@@ -245,23 +322,16 @@ function initialize() {
     const model = inputEditor.getModel()!;
 
     worker.onmessage = ({ data, target }: MessageEvent<Result>) => {
-      if (target !== worker) return;
-      if ('error' in data) {
-        showError(data.error);
-      } else {
-        outputEditor.setValue(prettify(data.output));
-        setCopyEnabled(true);
-        status.dataset.state = 'success';
-        status.textContent = 'Compiled successfully.';
-      }
+      if (target === worker) showResult(data);
     };
     worker.onerror = (event) => {
       if (event.target !== worker) return;
-      showError('Unable to compile. Check the browser console for details.');
+      showResult({ error: 'Unable to compile. Check the browser console for details.' });
     };
     worker.postMessage({
+      filename: filename.textContent,
       source: model.getValue(),
-      extension: getExtension(model.uri.path.slice(1))!,
+      extension: getExtension(filename.textContent)!,
     } satisfies PlaygroundFile);
   }
 
@@ -269,7 +339,7 @@ function initialize() {
     clearTimeout(timer);
     worker?.terminate();
     worker = undefined;
-    setCopyEnabled(false);
+    updateOutput();
     status.dataset.state = 'pending';
     status.textContent = 'Compiling…';
 
