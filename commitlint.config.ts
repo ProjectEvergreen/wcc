@@ -7,7 +7,7 @@ export default {
     'type-enum': [2, 'always', ['feature', 'enhancement', 'fix', 'chore', 'revert']],
     'type-empty': [2, 'never'],
     'scope-case': [2, 'always', 'lower-case'],
-    'scope-enum': [2, 'always', ['compiler', 'jsx', 'deps', 'workspace', 'docs']],
+    'scope-enum': [2, 'always', ['compiler', 'jsx', 'playground', 'deps', 'workspace', 'docs']],
     'scope-empty': [2, 'never'],
     'subject-case': [2, 'always', 'lower-case'],
     'body-case': [2, 'always', 'lower-case'],

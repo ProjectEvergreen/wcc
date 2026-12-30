@@ -1,4 +1,4 @@
-// NOTE: need to keep types and scope consistent with commitlint.config.js
+// NOTE: need to keep types and scope consistent with commitlint.config.ts
 // https://commitizen.github.io/cz-cli/
 const types = [
   { value: 'feature', name: 'feature:         ✨  A new feature' },
@@ -21,6 +21,10 @@ const scopes = [
     name: 'jsx:          ⚛️   Changes to the JSX transform, including types or reactivity',
   },
   {
+    value: 'playground',
+    name: 'playground:   🛝  Changes to the playground',
+  },
+  {
     value: 'deps',
     name: 'deps:         📦  Updating dependencies (for renovate)',
   },
@@ -30,7 +34,7 @@ const scopes = [
   },
   {
     value: 'docs',
-    name: 'docs:            📚  Documentation only changes',
+    name: 'docs:         📚  Documentation only changes',
   },
 ];
 
