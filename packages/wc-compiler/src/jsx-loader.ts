@@ -2,7 +2,6 @@
 import * as acorn from 'acorn';
 import { generate } from 'astring';
 import fs from 'fs';
-import { createHash } from 'node:crypto';
 // ideally we can eventually adopt an ESM compatible version of this plugin
 // https://github.com/acornjs/acorn-jsx/issues/112
 // but it does have a default export?
@@ -674,6 +673,19 @@ function compileJsxValueExpressions(
   return node;
 }
 
+// FNV-1a over UTF-8 keeps server and browser markers in sync without an async digest.
+function getModuleId(source: string): string {
+  let hash = 0xcbf29ce484222325n;
+
+  for (const byte of new TextEncoder().encode(source)) {
+    hash ^= BigInt(byte);
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+  }
+
+  // Use 12 hex digits to keep DOM markers compact while limiting collision risk.
+  return hash.toString(16).padStart(16, '0').slice(0, 12);
+}
+
 // Compile a JSX/TSX module into a JavaScript AST with render statements and inferred effects.
 // e.g. JSX `<p>{count}</p>` in render() becomes an assignment to `this.innerHTML`.
 export function parseJsx(
@@ -710,7 +722,8 @@ export function parseJsx(
   let observedAttributes: Array<string | E.VariableDeclarator> = [];
   const constructorMembersSignals = new Map<string, { isState: boolean; isComputed: boolean }>();
   const reactiveElements: ast.ReactiveElement[] = [];
-  let targetPrefix = `data-wcc-target-${createHash('sha256').update(moduleContents).digest('hex').slice(0, 12)}-`;
+  const moduleId = getModuleId(moduleContents);
+  let targetPrefix = `data-wcc-target-${moduleId}-`;
   while (moduleContents.includes(targetPrefix)) targetPrefix += 'x-';
   let targetIndex = 0;
   const reactiveTarget = (
@@ -1191,7 +1204,6 @@ export function parseJsx(
   // Stable module / return identifiers keep one component's loop targets distinct from another's.
   // Callback indices restart on every render, matching the markers emitted by the same SSR source.
   // e.g. `data-wcc-ev-abc123def456-0="2"` identifies callback group 2 in return template 0.
-  const eventModuleId = createHash('sha256').update(moduleContents).digest('hex').slice(0, 12);
   let eventTemplateIndex = 0;
   // apply all JSX transformations
   ast.walkSimple(
@@ -1250,7 +1262,7 @@ export function parseJsx(
                   const events: LoopEventContext = {
                     registryName,
                     registerName,
-                    markerName: `data-wcc-ev-${eventModuleId}-${eventTemplateIndex++}`,
+                    markerName: `data-wcc-ev-${moduleId}-${eventTemplateIndex++}`,
                     templates: new Set(),
                     used: false,
                   };

@@ -6,36 +6,17 @@ import commonjs from '@rollup/plugin-commonjs';
 import type { RollupCommonJSOptions } from '@rollup/plugin-commonjs';
 import type { ResourcePlugin } from '@greenwood/cli';
 
-// WCC reads source files and hashes generated JSX helpers through Node APIs,
-// so we need to provide browser-compatible implementations of those APIs for the REPL worker
+// The REPL worker reads source files over HTTP in place of Node's fs API.
 function polyfillNodeBuiltInsRollupPlugin() {
   return {
     name: 'polyfill-node-built-ins',
     resolveId(source: string) {
-      if (source === 'node:crypto') return source;
       if (source === 'fs') {
         return source;
       }
       return null;
     },
     load(id: string) {
-      if (id === 'node:crypto') {
-        return `
-          import { sha256 } from '@noble/hashes/sha256';
-          import { bytesToHex } from '@noble/hashes/utils';
-          export function createHash(algorithm) {
-            if (algorithm !== 'sha256') throw new Error('Unsupported hash: ' + algorithm);
-            const hash = sha256.create();
-            return {
-              update(source) { hash.update(new TextEncoder().encode(source)); return this; },
-              digest(encoding) {
-                if (encoding !== 'hex') throw new Error('Unsupported digest encoding: ' + encoding);
-                return bytesToHex(hash.digest());
-              }
-            };
-          }
-        `;
-      }
       if (id === 'fs') {
         // assumes utf-8 encoding
         return `
