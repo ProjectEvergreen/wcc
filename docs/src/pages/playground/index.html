@@ -7,18 +7,109 @@
     <script type="module" src="../../scripts/playground/repl-init.ts"></script>
   </head>
   <body>
-    <h1>WCC Playground</h1>
-    <p>Edit a JavaScript Web Component to see its server-rendered HTML.</p>
-    <p id="playground-status" role="status">Loading editor…</p>
-    <div id="playground-container">
-      <section aria-labelledby="input-heading">
-        <h2 id="input-heading">Input</h2>
-        <div id="input-content"></div>
-      </section>
-      <section aria-labelledby="output-heading">
-        <h2 id="output-heading">Output</h2>
-        <div id="output-content"></div>
-      </section>
+    <div class="playground">
+      <header class="playground-intro">
+        <h1>Playground</h1>
+        <p>Edit a Web Component to see its server-rendered HTML as you type.</p>
+        <details id="editor-notes">
+          <summary>Editor notes</summary>
+          <dl>
+            <div>
+              <dt>Change the language</dt>
+              <dd>
+                Click the filename and use <code>.js</code>,
+                <a target="_blank" rel="noopener" href="/docs/#typescript">.ts</a>,
+                <a target="_blank" rel="noopener" href="/docs/#jsx">.jsx</a> or
+                <a target="_blank" rel="noopener" href="/docs/#tsx">.tsx</a>. Press
+                <kbd>Enter</kbd> to rename or <kbd>Esc</kbd> to cancel. The extension controls
+                highlighting and compilation. Renaming keeps your code and resets undo history.
+              </dd>
+            </div>
+            <div>
+              <dt>Define a component</dt>
+              <dd>
+                Register your element with <code>customElements.define()</code> and
+                <a target="_blank" rel="noopener" href="/docs/#conventions"
+                  >export its class as the default</a
+                >. The playground supports one file and includes
+                <a target="_blank" rel="noopener" href="/docs/#inferred-observability-signals"
+                  >Signals</a
+                >. Local imports and other npm packages are unavailable.
+              </dd>
+            </div>
+            <div>
+              <dt>Read the output</dt>
+              <dd>
+                WCC compiles your edits in the browser after a short pause. The HTML pane shows the
+                initial markup before hydration. To try interactive components, visit the
+                <a target="_blank" rel="noopener" href="/sandbox/">sandbox</a>.
+              </dd>
+            </div>
+          </dl>
+        </details>
+      </header>
+
+      <div id="playground-container">
+        <section aria-label="Source file">
+          <div class="editor-toolbar">
+            <button id="rename-file" class="pane-label" type="button" title="Rename file" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8M8 17h5"
+                />
+              </svg>
+              <span id="file-name">input.js</span>
+              <svg class="rename-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.8 2.8 0 0 0-4-4L4.5 15Z" />
+              </svg>
+            </button>
+            <form id="rename-form" hidden>
+              <input
+                id="file-input"
+                aria-label="File name"
+                aria-describedby="rename-error"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="done"
+              />
+              <button type="submit" aria-label="Save filename" title="Save (Enter)">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>
+              </button>
+              <button
+                type="button"
+                id="cancel-rename"
+                aria-label="Cancel rename"
+                title="Cancel (Esc)"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
+              </button>
+            </form>
+          </div>
+          <p id="rename-error" role="alert"></p>
+          <div id="input-content"></div>
+          <p class="editor-status" id="file-language"></p>
+        </section>
+        <section aria-label="Rendered HTML">
+          <div class="editor-toolbar">
+            <h2 class="pane-label">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="m6 7-5 5 5 5M18 7l5 5-5 5M14 4l-4 16" />
+              </svg>
+              HTML
+            </h2>
+            <button id="copy-html" type="button" aria-live="polite" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="8" y="8" width="13" height="13" rx="2" />
+                <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
+              </svg>
+              <span>Copy HTML</span>
+            </button>
+          </div>
+          <div id="output-content"></div>
+          <p class="editor-status" id="playground-status" role="status">Loading editor…</p>
+        </section>
+      </div>
     </div>
   </body>
 </html>

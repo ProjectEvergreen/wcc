@@ -1,5 +1,6 @@
 import * as rollup from 'rollup';
-import amaro from 'amaro';
+import { transform } from 'sucrase';
+import { declarations } from './src/scripts/playground/declarations.ts';
 import { fileURLToPath } from 'node:url';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
@@ -58,10 +59,19 @@ class ReplBundlerResource {
   }
 
   async shouldIntercept(url: URL) {
-    return url.pathname.endsWith('/scripts/playground/repl.ts');
+    return (
+      url.pathname.endsWith('/scripts/playground/repl.ts') ||
+      url.pathname.endsWith('/scripts/playground/declarations.ts')
+    );
   }
 
   async intercept(url: URL) {
+    if (url.pathname.endsWith('/declarations.ts')) {
+      return new Response(`export const declarations = ${JSON.stringify(declarations)};`, {
+        headers: { 'Content-Type': 'text/javascript' },
+      });
+    }
+
     const bundle = await rollup.rollup({
       input: fileURLToPath(url),
       treeshake: true,
@@ -71,7 +81,12 @@ class ReplBundlerResource {
           name: 'strip-types',
           transform(code, id) {
             if (id.endsWith('.ts')) {
-              return { code: amaro.transformSync(code, { mode: 'strip-only' }).code, map: null };
+              const result = transform(code, {
+                transforms: ['typescript'],
+                disableESTransforms: true,
+                keepUnusedImports: true,
+              });
+              return { code: result.code, map: null };
             }
           },
         },
