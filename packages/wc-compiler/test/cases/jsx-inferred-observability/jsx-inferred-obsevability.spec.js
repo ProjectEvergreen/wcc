@@ -56,6 +56,10 @@ describe('Run WCC For ', function () {
     });
 
     describe('<Counter> component w/ <Badge> and Inferred Observability', function () {
+      it('should consume the inferredObservability flag at compile time', () => {
+        expect(meta['wcc-counter-jsx'].source).not.to.contain('inferredObservability');
+      });
+
       it('should infer observability by generating a get observedAttributes method', () => {
         const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureGetObservedAttributes.replace(/ /g, '').replace(/\n/g, '');
@@ -288,6 +292,7 @@ describe('Run WCC For ', function () {
         );
         const source = metadata['wcc-greeting-disabled-jsx'].source.replace(/\s+/g, '');
 
+        expect(source).not.to.contain('inferredObservability');
         expect(source).not.to.contain('observedAttributes');
         expect(source).not.to.contain('attributeChangedCallback');
         expect(source).not.to.contain('disconnectedCallback');
