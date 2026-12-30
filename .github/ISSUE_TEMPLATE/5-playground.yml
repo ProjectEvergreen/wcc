@@ -1,0 +1,24 @@
+name: 🛝 Playground
+description: Improvements, new features, and maintenance for the WCC playground / REPL
+title: 'Add x to the playground'
+labels: ['playground']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve the WCC playground!
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What would you like to change or add to the playground?
+      placeholder: Let users share a link to their current example...
+    validations:
+      required: true
+  - type: textarea
+    id: additional-details
+    attributes:
+      label: Additional Details
+      description: Share any implementation ideas, screenshots, examples, or relevant links.
+    validations:
+      required: false
