@@ -169,6 +169,10 @@ div[style*='Geist-Mono'] > span {
 
 #file-input {
   flex: 1;
+}
+
+#share-link,
+#file-input {
   min-width: 0;
   background: var(--color-prism-bg);
   color: white;
@@ -180,6 +184,7 @@ div[style*='Geist-Mono'] > span {
 }
 
 .editor-toolbar button:focus-visible,
+#share-link:focus,
 #file-input:focus {
   outline: 2px solid #82aaff;
   outline-offset: -3px;
@@ -196,12 +201,40 @@ div[style*='Geist-Mono'] > span {
   font-size: 0.75rem;
 }
 
+#share-message:not(:empty) {
+  padding: 0.5rem 1rem;
+  color: var(--panel-muted);
+  font-size: 0.85rem;
+}
+
+.file-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#rename-file[hidden] + .file-actions {
+  display: none;
+}
+
+#reset-file,
+#share-file,
 #copy-output {
-  border: 1px solid #365268;
+  flex-shrink: 0;
   padding: 0 10px;
   gap: 7px;
 }
 
+#share-file,
+#copy-output {
+  border: 1px solid #365268;
+}
+
+#reset-file span,
+#share-file span,
 #copy-output span {
   font-size: 14px;
 }
@@ -240,6 +273,28 @@ div[style*='Geist-Mono'] > span {
   background: currentColor;
 }
 
+#shared-file:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-white);
+  border: 1px solid #b7c7cf;
+  border-radius: 0.5rem;
+}
+
+#run-shared {
+  cursor: pointer;
+  background: var(--color-primary);
+  color: var(--color-white);
+  border: 0;
+  border-radius: 0.4rem;
+  padding: 0.55rem 1rem;
+  font: 0.9rem var(--font-primary-bold);
+}
+
 #editor-notes {
   display: contents;
 }
@@ -267,7 +322,7 @@ div[style*='Geist-Mono'] > span {
 #editor-notes dl {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   margin-top: 1rem;
   padding: 1.2rem;
@@ -320,5 +375,17 @@ div[style*='Geist-Mono'] > span {
   #input-content,
   #output-content {
     flex-basis: 50vh;
+  }
+}
+
+@media (max-width: 380px) {
+  #reset-file,
+  #share-file {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  #reset-file svg {
+    display: none;
   }
 }

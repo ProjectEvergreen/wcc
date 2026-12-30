@@ -1,5 +1,12 @@
 import * as monaco from 'monaco-editor';
 import { prettify } from 'htmlfy';
+import {
+  createShareLink,
+  getExtension,
+  languages,
+  readShareLink,
+  ShareLimitError,
+} from './share.ts';
 import { declarations } from './declarations.ts';
 import type { Output, PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
@@ -57,20 +64,6 @@ const commonSettings = {
   automaticLayout: true,
   theme: 'night-owl',
 };
-
-const languages = {
-  js: 'JavaScript',
-  ts: 'TypeScript',
-  jsx: 'JSX',
-  tsx: 'TSX',
-} satisfies Record<PlaygroundFile['extension'], string>;
-
-function getExtension(name: string) {
-  const dot = name.lastIndexOf('.');
-  const suffix = name.slice(dot + 1);
-  if (dot < 1 || /[/\\]/.test(name) || !Object.keys(languages).includes(suffix)) return;
-  return suffix as keyof typeof languages;
-}
 
 function configureMonaco() {
   const nightOwl = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
@@ -265,7 +258,7 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     });
   });
 
-  return function update(result?: Result) {
+  function updateOutput(result?: Result) {
     if (!result) {
       // Leave the current view in place while typing, but don't copy stale output.
       output = {};
@@ -278,14 +271,101 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
         ? { javascript: result.javascript }
         : { ...result, html: prettify(result.html) };
     display();
-  };
+  }
+
+  function resetOutput() {
+    output = {};
+    if (active === tabs[0]) display();
+    else select(tabs[0]);
+  }
+
+  return { updateOutput, resetOutput };
 }
 
-function initialize() {
+function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
+  const actions = document.querySelector<HTMLFieldSetElement>('.file-actions')!;
+  const share = document.getElementById('share-file') as HTMLButtonElement;
+  const label = share.querySelector('span')!;
+  const message = document.getElementById('share-message')!;
+  const link = document.getElementById('share-link') as HTMLInputElement;
+  let timer: ReturnType<typeof setTimeout>;
+
+  function clearShare() {
+    clearTimeout(timer);
+    label.textContent = 'Share';
+    link.hidden = true;
+    link.value = '';
+    message.textContent = '';
+  }
+
+  actions.disabled = false;
+  share.addEventListener('click', async () => {
+    clearShare();
+    actions.disabled = true;
+    let url: string | undefined;
+    try {
+      url = await createShareLink({
+        filename: filename.textContent,
+        source: editor.getValue(),
+      });
+      await navigator.clipboard.writeText(url);
+      label.textContent = 'Copied!';
+      timer = setTimeout(() => (label.textContent = 'Share'), 2000);
+    } catch (error) {
+      if (url) {
+        message.textContent = 'Copy this link to share your snapshot.';
+        link.value = url;
+        link.hidden = false;
+        link.focus();
+        link.select();
+        return;
+      }
+      message.textContent =
+        error instanceof ShareLimitError
+          ? `${error.message} Shorten the example and try sharing again.`
+          : 'Unable to create a share link in this browser.';
+    } finally {
+      actions.disabled = false;
+    }
+  });
+
+  return clearShare;
+}
+
+async function initialize() {
   configureMonaco();
 
+  // Opening another snapshot in this tab must also reset the previous Run permission.
+  const snapshotHash = /^#v\d+=/;
+  window.addEventListener('hashchange', (event) => {
+    if (snapshotHash.test(location.hash) || snapshotHash.test(new URL(event.oldURL).hash)) {
+      location.reload();
+    }
+  });
+
+  const notice = document.getElementById('shared-file')!;
+  const message = document.getElementById('shared-message')!;
+  const run = document.getElementById('run-shared') as HTMLButtonElement;
+  let shared;
+
+  if (snapshotHash.test(location.hash)) {
+    try {
+      shared = await readShareLink(location.hash);
+      message.textContent =
+        'Review this shared code before running it. Subsequent edits run automatically.';
+      run.hidden = false;
+    } catch (error) {
+      message.textContent =
+        error instanceof ShareLimitError
+          ? `${error.message} Showing the starter example. Ask the sender for a shorter version.`
+          : 'Unable to open this playground link. Showing the starter example.';
+    }
+    notice.hidden = false;
+  }
+
+  const initial = shared ?? { filename: filename.textContent, source: starter.trim() };
   const inputEditor = monaco.editor.create(inputContainer, {
-    model: createModel(filename.textContent, starter.trim()),
+    model: createModel(initial.filename, initial.source),
     ...commonSettings,
     ariaLabel: 'Web Component input',
   });
@@ -299,8 +379,10 @@ function initialize() {
   document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 
   setupRename(inputEditor);
+  const clearShare = setupShare(inputEditor);
 
-  const updateOutput = setupOutput(outputEditor);
+  const { updateOutput, resetOutput } = setupOutput(outputEditor);
+  const reset = document.getElementById('reset-file') as HTMLButtonElement;
   const status = document.getElementById('playground-status')!;
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout>;
@@ -347,9 +429,58 @@ function initialize() {
     else compile();
   }
 
-  inputEditor.onDidChangeModelContent(() => scheduleCompilation(300));
-  inputEditor.onDidChangeModel(() => scheduleCompilation());
-  scheduleCompilation();
+  // Run approval lasts for this snapshot, including resets.
+  let autoCompile = !shared;
+  // Use Monaco's normalized text for both change detection and Reset.
+  const initialSource = inputEditor.getValue();
+
+  function hasEdits() {
+    return (
+      filename.textContent !== initial.filename ||
+      inputEditor.getModel()!.getValueLength() !== initialSource.length ||
+      inputEditor.getValue() !== initialSource
+    );
+  }
+
+  function sourceChanged(delay: number) {
+    reset.disabled = !hasEdits();
+    if (autoCompile) scheduleCompilation(delay);
+  }
+
+  inputEditor.onDidChangeModelContent(({ isFlush }) => sourceChanged(isFlush ? 0 : 300));
+  inputEditor.onDidChangeModel(() => sourceChanged(0));
+
+  const resetTarget = shared ? 'the original shared example' : 'the starter example';
+  reset.addEventListener('click', () => {
+    if (!window.confirm(`Reset to ${resetTarget}? Your changes will be lost.`)) return;
+
+    clearShare();
+    resetOutput();
+    if (filename.textContent === initial.filename) {
+      inputEditor.setValue(initialSource);
+    } else {
+      const previous = inputEditor.getModel()!;
+      inputEditor.setModel(createModel(initial.filename, initialSource));
+      previous.dispose();
+    }
+    inputEditor.focus();
+  });
+
+  if (shared) {
+    status.textContent = 'Waiting for Run.';
+    run.addEventListener(
+      'click',
+      () => {
+        notice.hidden = true;
+        inputEditor.focus();
+        autoCompile = true;
+        scheduleCompilation();
+      },
+      { once: true },
+    );
+  } else {
+    scheduleCompilation();
+  }
 }
 
 if (document.readyState === 'loading') {
