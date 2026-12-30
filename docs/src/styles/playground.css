@@ -1,20 +1,58 @@
+.playground {
+  --panel-line: #27435a;
+  --panel-muted: #b2c9dc;
+  --panel-bar: #0b2438;
+
+  color: #354c60;
+  margin: 0.4rem 0 2rem;
+}
+
+.playground-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  margin-bottom: 1.05rem;
+}
+
+.playground-intro h1 {
+  grid-column: 1 / -1;
+  font: 1em/1.15 var(--font-primary-bold);
+  font-size: clamp(1.65rem, 3.5vw, 2.2rem);
+  letter-spacing: -0.045em;
+  margin-bottom: 0.45rem;
+}
+
+.playground-intro p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
 #playground-container {
-  display: flex;
-  gap: var(--size-4);
-  margin-block: var(--size-4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: var(--color-prism-bg);
+  color: #d6deeb;
+  border-radius: 0.85rem;
+  overflow: clip;
+  box-shadow: 0 8px 24px #01355317;
 }
 
 #playground-container section {
-  flex: 1;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+}
+
+#playground-container section + section {
+  border-left: 1px solid var(--panel-line);
 }
 
 #input-content,
 #output-content {
   position: relative;
   width: 100%;
-  height: 70vh;
-  margin-top: var(--size-2);
+  flex: 1 0 clamp(20rem, calc(100dvh - 16rem), 36rem);
 }
 
 /* Keep Monaco's automatic layout from expanding its flex container. */
@@ -22,18 +60,255 @@
   position: absolute;
 }
 
+/* Override the site's universal font rule for Monaco, including its
+   offscreen character-width measurement spans outside the editor. */
+.monaco-editor :where(div, span),
+div[style*='Geist-Mono'] > span {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.editor-toolbar,
+.editor-status {
+  background: var(--panel-bar);
+  color: var(--panel-muted);
+}
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--panel-line);
+}
+
+#playground-container [hidden] {
+  display: none;
+}
+
+.editor-toolbar button,
+.editor-toolbar h2,
+#rename-form {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+}
+
+.editor-toolbar button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 36px;
+  border-radius: 6px;
+}
+
+.editor-toolbar button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.editor-toolbar svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.editor-toolbar .pane-label {
+  font: 15px var(--font-secondary);
+  color: #e6f1fa;
+  padding: 0 8px;
+}
+
+.editor-toolbar h2 svg {
+  color: #f7ad77;
+  width: 20px;
+  height: 20px;
+}
+
+#file-name {
+  font: inherit;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#rename-file svg:first-child {
+  color: #7fdbca;
+}
+
+#rename-file .rename-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--panel-muted);
+}
+
+#rename-form {
+  width: 100%;
+  gap: 4px;
+}
+
+#file-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--color-prism-bg);
+  color: white;
+  font: 16px var(--font-secondary);
+  border: 1px solid var(--panel-line);
+  border-radius: 6px;
+  height: 36px;
+  padding: 0 10px;
+}
+
+.editor-toolbar button:focus-visible,
+#file-input:focus {
+  outline: 2px solid #82aaff;
+  outline-offset: -3px;
+}
+
+.editor-toolbar button:enabled:is(:hover, :focus-visible) {
+  color: white;
+  background-color: #16374f;
+}
+
+#rename-error:not(:empty) {
+  padding: 0.5rem 1rem;
+  color: #ffb4b4;
+  font-size: 0.75rem;
+}
+
+#copy-html {
+  border: 1px solid #365268;
+  padding: 0 10px;
+  gap: 7px;
+}
+
+#copy-html span {
+  font-size: 14px;
+}
+
+.editor-status {
+  font-size: 0.75rem;
+  padding: 0.48rem 1rem;
+  border-top: 1px solid var(--panel-line);
+}
+
 #playground-status {
-  min-height: 1.5em;
-  margin-top: var(--size-2);
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+#playground-status::before {
+  content: '';
+  flex: none;
+  height: 0.55rem;
+  width: 0.55rem;
+  border-radius: 50%;
+  background: #ffcb8b;
+}
+
+#playground-status[data-state='success']::before {
+  background: #7fdbca;
+}
+
+#playground-status[data-state='error'] {
+  color: #ffb4b4;
+}
+
+#playground-status[data-state='error']::before {
+  background: currentColor;
+}
+
+#editor-notes {
+  display: contents;
+}
+
+#editor-notes summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  border: 1px solid #b7c7cf;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+#editor-notes[open] summary,
+#editor-notes summary:is(:hover, :focus-visible) {
+  background: var(--color-white);
+  border-color: var(--color-accent);
+}
+
+#editor-notes::details-content {
+  grid-column: 1 / -1;
+}
+
+#editor-notes dl {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding: 1.2rem;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.85rem;
+  background: var(--color-white);
+}
+
+#editor-notes dt {
+  color: var(--color-primary);
+  font: 0.9rem var(--font-primary-bold);
+  margin-bottom: 0.45rem;
+}
+
+#editor-notes dd,
+#editor-notes a {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#editor-notes code,
+#editor-notes kbd {
+  font: 0.8rem var(--font-secondary);
+}
+
+#editor-notes kbd {
+  background: var(--color-gray);
+  border: 1px solid #c9d3da;
+  border-radius: 0.25rem;
+  padding: 0.05rem 0.3rem;
 }
 
 @media (max-width: 768px) {
-  #playground-container {
-    flex-direction: column;
+  #editor-notes summary {
+    margin-top: 0.75rem;
+  }
+
+  .playground-intro,
+  #playground-container,
+  #editor-notes dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #playground-container section + section {
+    border-left: 0;
+    border-top: 1px solid var(--panel-line);
   }
 
   #input-content,
   #output-content {
-    height: 50vh;
+    flex-basis: 50vh;
   }
 }
