@@ -1,6 +1,7 @@
 // The REPL plugin evaluates this on the server and serves just the declarations to Monaco.
 // TODO: Replace this loader and its REPL plugin interception with direct .d.ts?type=text
 // imports once Greenwood skips type stripping and preserves newlines and template literals.
+// https://github.com/ProjectEvergreen/greenwood/issues/1899
 import { readFile, readdir } from 'node:fs/promises';
 
 export const declarations = [

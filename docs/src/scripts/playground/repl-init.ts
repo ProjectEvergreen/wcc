@@ -5,10 +5,11 @@ import type { PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
 import nightOwlThemeSource from '../../../node_modules/monaco-themes/themes/Night Owl.json?type=text';
 
-const nightOwlTheme = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
-
 const inputContainer = document.getElementById('input-content') as HTMLDivElement;
 const outputContainer = document.getElementById('output-content') as HTMLDivElement;
+const filename = document.getElementById('file-name')!;
+const languageLabel = document.getElementById('file-language')!;
+const rename = document.getElementById('rename-file') as HTMLButtonElement;
 const workerUrl = new URL('./repl.ts', import.meta.url);
 
 const starter = `
@@ -41,12 +42,6 @@ export default Footer;
 customElements.define('wcc-footer', Footer);
 `;
 
-monaco.editor.defineTheme('custom-theme', {
-  ...nightOwlTheme,
-  // have to specify `base` explicitly or else TS complains
-  base: 'vs-dark',
-});
-
 const commonSettings = {
   fontFamily: 'Geist-Mono',
   fontSize: 15,
@@ -75,7 +70,10 @@ function getExtension(name: string) {
   return suffix as keyof typeof languages;
 }
 
-function initialize() {
+function configureMonaco() {
+  const nightOwlTheme = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
+  monaco.editor.defineTheme('custom-theme', { ...nightOwlTheme, base: 'vs-dark' });
+
   const { typescriptDefaults, javascriptDefaults, JsxEmit, ModuleKind, ModuleResolutionKind } =
     monaco.typescript;
   for (const defaults of [typescriptDefaults, javascriptDefaults]) {
@@ -89,91 +87,25 @@ function initialize() {
     });
     defaults.setExtraLibs(declarations);
   }
+}
 
-  const filename = document.getElementById('file-name')!;
-  const languageLabel = document.getElementById('file-language')!;
-  const rename = document.getElementById('rename-file') as HTMLButtonElement;
+// Monaco uses the URI's extension to distinguish JSX and TSX from JS and TS.
+function createModel(name: string, source: string) {
+  const suffix = getExtension(name)!;
+  const mode = suffix.startsWith('ts') ? 'typescript' : 'javascript';
+  const model = monaco.editor.createModel(source, mode, monaco.Uri.file(`/${name}`));
+
+  filename.textContent = name;
+  languageLabel.textContent = languages[suffix];
+  rename.setAttribute('aria-label', `Rename ${name}`);
+
+  return model;
+}
+
+function setupRename(inputEditor: monaco.editor.IStandaloneCodeEditor) {
   const form = document.getElementById('rename-form') as HTMLFormElement;
   const field = document.getElementById('file-input') as HTMLInputElement;
   const error = document.getElementById('rename-error')!;
-  const copy = document.getElementById('copy-html') as HTMLButtonElement;
-  const copyLabel = copy.querySelector('span')!;
-
-  // Monaco uses the URI's extension to distinguish JSX and TSX from JS and TS.
-  function createModel(name: string, source: string) {
-    const suffix = getExtension(name)!;
-    const mode = suffix.startsWith('ts') ? 'typescript' : 'javascript';
-    const model = monaco.editor.createModel(source, mode, monaco.Uri.file(`/${name}`));
-    filename.textContent = name;
-    languageLabel.textContent = languages[suffix];
-    rename.setAttribute('aria-label', `Rename ${name}`);
-    return model;
-  }
-
-  const inputEditor = monaco.editor.create(inputContainer, {
-    model: createModel(filename.textContent, starter.trim()),
-    ...commonSettings,
-    ariaLabel: 'Web Component input',
-  });
-  const outputEditor = monaco.editor.create(outputContainer, {
-    language: 'html',
-    ...commonSettings,
-    readOnly: true,
-    ariaLabel: 'Rendered HTML output',
-  });
-
-  document.fonts.ready.then(() => monaco.editor.remeasureFonts());
-
-  const status = document.getElementById('playground-status') as HTMLParagraphElement;
-  let worker: Worker | undefined;
-  let copyTimer: ReturnType<typeof setTimeout>;
-  copy.addEventListener('click', async () => {
-    clearTimeout(copyTimer);
-    try {
-      await navigator.clipboard.writeText(outputEditor.getValue());
-      copyLabel.textContent = 'Copied!';
-    } catch {
-      copyLabel.textContent = 'Copy failed';
-    }
-    copyTimer = setTimeout(() => (copyLabel.textContent = 'Copy HTML'), 2000);
-  });
-
-  function showError(message: string) {
-    status.dataset.state = 'error';
-    status.textContent = message;
-    outputEditor.setValue('');
-  }
-
-  let timer: ReturnType<typeof setTimeout>;
-
-  function compile() {
-    // A fresh worker resets WCC's module cache and custom element registry on every edit.
-    clearTimeout(timer);
-    worker?.terminate();
-    worker = new Worker(workerUrl, { type: 'module' });
-    copy.disabled = true;
-    copyLabel.textContent = 'Copy HTML';
-    status.dataset.state = 'pending';
-    status.textContent = 'Compiling…';
-    const model = inputEditor.getModel()!;
-    worker.onmessage = ({ data }: MessageEvent<Result>) => {
-      if ('error' in data) {
-        showError(data.error);
-      } else {
-        outputEditor.setValue(prettify(data.output));
-        copy.disabled = false;
-        status.dataset.state = 'success';
-        status.textContent = 'Compiled successfully.';
-      }
-    };
-    worker.onerror = () => {
-      showError('Unable to compile. Check the browser console for details.');
-    };
-    worker.postMessage({
-      source: model.getValue(),
-      extension: getExtension(model.uri.path.slice(1))!,
-    } satisfies PlaygroundFile);
-  }
 
   function clearError() {
     error.textContent = '';
@@ -216,17 +148,108 @@ function initialize() {
       inputEditor.setModel(createModel(name, previous.getValue()));
       previous.dispose();
       inputEditor.restoreViewState(view);
-      compile();
     }
     closeRename();
   });
+}
 
-  inputEditor.onDidChangeModelContent(() => {
-    worker?.terminate();
-    clearTimeout(timer);
-    timer = setTimeout(compile, 300);
+function setupClipboard(outputEditor: monaco.editor.IStandaloneCodeEditor) {
+  const copy = document.getElementById('copy-html') as HTMLButtonElement;
+  const copyLabel = copy.querySelector('span')!;
+  let copyTimer: ReturnType<typeof setTimeout>;
+
+  copy.addEventListener('click', async () => {
+    const html = outputEditor.getValue();
+    let message: string;
+    try {
+      await navigator.clipboard.writeText(html);
+      message = 'Copied!';
+    } catch {
+      message = 'Copy failed';
+    }
+    if (copy.disabled || html !== outputEditor.getValue()) return;
+    clearTimeout(copyTimer);
+    copyLabel.textContent = message;
+    copyTimer = setTimeout(() => (copyLabel.textContent = 'Copy HTML'), 2000);
   });
-  compile();
+
+  return function setCopyEnabled(enabled: boolean) {
+    clearTimeout(copyTimer);
+    copy.disabled = !enabled;
+    copyLabel.textContent = 'Copy HTML';
+  };
+}
+
+function initialize() {
+  configureMonaco();
+
+  const inputEditor = monaco.editor.create(inputContainer, {
+    model: createModel(filename.textContent, starter.trim()),
+    ...commonSettings,
+    ariaLabel: 'Web Component input',
+  });
+  const outputEditor = monaco.editor.create(outputContainer, {
+    language: 'html',
+    ...commonSettings,
+    readOnly: true,
+    ariaLabel: 'Rendered HTML output',
+  });
+
+  document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+
+  setupRename(inputEditor);
+  const setCopyEnabled = setupClipboard(outputEditor);
+  const status = document.getElementById('playground-status')!;
+  let worker: Worker | undefined;
+  let timer: ReturnType<typeof setTimeout>;
+
+  function showError(message: string) {
+    status.dataset.state = 'error';
+    status.textContent = message;
+    outputEditor.setValue('');
+  }
+
+  function compile() {
+    // A fresh worker resets WCC's module cache and custom element registry.
+    worker = new Worker(workerUrl, { type: 'module' });
+    const model = inputEditor.getModel()!;
+
+    worker.onmessage = ({ data, target }: MessageEvent<Result>) => {
+      if (target !== worker) return;
+      if ('error' in data) {
+        showError(data.error);
+      } else {
+        outputEditor.setValue(prettify(data.output));
+        setCopyEnabled(true);
+        status.dataset.state = 'success';
+        status.textContent = 'Compiled successfully.';
+      }
+    };
+    worker.onerror = (event) => {
+      if (event.target !== worker) return;
+      showError('Unable to compile. Check the browser console for details.');
+    };
+    worker.postMessage({
+      source: model.getValue(),
+      extension: getExtension(model.uri.path.slice(1))!,
+    } satisfies PlaygroundFile);
+  }
+
+  function scheduleCompilation(delay = 0) {
+    clearTimeout(timer);
+    worker?.terminate();
+    worker = undefined;
+    setCopyEnabled(false);
+    status.dataset.state = 'pending';
+    status.textContent = 'Compiling…';
+
+    if (delay) timer = setTimeout(compile, delay);
+    else compile();
+  }
+
+  inputEditor.onDidChangeModelContent(() => scheduleCompilation(300));
+  inputEditor.onDidChangeModel(() => scheduleCompilation());
+  scheduleCompilation();
 }
 
 if (document.readyState === 'loading') {
