@@ -273,7 +273,13 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     display();
   }
 
-  return { updateOutput, selectHtml: () => select(tabs[0]) };
+  function resetOutput() {
+    output = {};
+    if (active === tabs[0]) display();
+    else select(tabs[0]);
+  }
+
+  return { updateOutput, resetOutput };
 }
 
 function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
@@ -357,8 +363,7 @@ async function initialize() {
     notice.hidden = false;
   }
 
-  const defaultFile = { filename: filename.textContent, source: starter.trim() };
-  const initial = shared ?? defaultFile;
+  const initial = shared ?? { filename: filename.textContent, source: starter.trim() };
   const inputEditor = monaco.editor.create(inputContainer, {
     model: createModel(initial.filename, initial.source),
     ...commonSettings,
@@ -376,7 +381,7 @@ async function initialize() {
   setupRename(inputEditor);
   const clearShare = setupShare(inputEditor);
 
-  const { updateOutput, selectHtml } = setupOutput(outputEditor);
+  const { updateOutput, resetOutput } = setupOutput(outputEditor);
   const reset = document.getElementById('reset-file') as HTMLButtonElement;
   const status = document.getElementById('playground-status')!;
   let worker: Worker | undefined;
@@ -424,60 +429,43 @@ async function initialize() {
     else compile();
   }
 
+  // Run approval lasts for this snapshot, including resets.
   let autoCompile = !shared;
-  // Compare with Monaco's normalized text so opening a link alone never prompts.
-  let baseline = { filename: initial.filename, source: inputEditor.getValue() };
+  // Use Monaco's normalized text for both change detection and Reset.
+  const initialSource = inputEditor.getValue();
 
   function hasEdits() {
     return (
-      filename.textContent !== baseline.filename ||
-      inputEditor.getModel()!.getValueLength() !== baseline.source.length ||
-      inputEditor.getValue() !== baseline.source
+      filename.textContent !== initial.filename ||
+      inputEditor.getModel()!.getValueLength() !== initialSource.length ||
+      inputEditor.getValue() !== initialSource
     );
   }
 
   function sourceChanged(delay: number) {
-    reset.disabled = !snapshotHash.test(location.hash) && !hasEdits();
+    reset.disabled = !hasEdits();
     if (autoCompile) scheduleCompilation(delay);
   }
 
-  inputEditor.onDidChangeModelContent(() => sourceChanged(300));
+  inputEditor.onDidChangeModelContent(({ isFlush }) => sourceChanged(isFlush ? 0 : 300));
   inputEditor.onDidChangeModel(() => sourceChanged(0));
 
+  const resetTarget = shared ? 'the original shared example' : 'the starter example';
   reset.addEventListener('click', () => {
-    if (
-      hasEdits() &&
-      !window.confirm('Reset the playground to the starter example? Your changes will be lost.')
-    ) {
-      return;
-    }
+    if (!window.confirm(`Reset to ${resetTarget}? Your changes will be lost.`)) return;
 
-    if (snapshotHash.test(location.hash)) {
-      history.replaceState(history.state, '', location.pathname + location.search);
-    }
-    notice.hidden = true;
-    run.hidden = true;
     clearShare();
-    selectHtml();
-
-    // Replace the file before enabling compilation, even if the shared code never ran.
-    autoCompile = false;
-    baseline = defaultFile;
-    if (filename.textContent === defaultFile.filename) {
-      inputEditor.setValue(defaultFile.source);
+    resetOutput();
+    if (filename.textContent === initial.filename) {
+      inputEditor.setValue(initialSource);
     } else {
       const previous = inputEditor.getModel()!;
-      inputEditor.setModel(createModel(defaultFile.filename, defaultFile.source));
+      inputEditor.setModel(createModel(initial.filename, initialSource));
       previous.dispose();
     }
-    autoCompile = true;
-    reset.disabled = true;
     inputEditor.focus();
-    scheduleCompilation();
   });
 
-  // Keep both edits and renames inert until the recipient has reviewed the shared file.
-  reset.disabled = !snapshotHash.test(location.hash);
   if (shared) {
     status.textContent = 'Waiting for Run.';
     run.addEventListener(
