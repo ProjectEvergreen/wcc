@@ -68,6 +68,13 @@ div[style*='Geist-Mono'] > span {
   font-size: inherit;
 }
 
+/* Monaco renders autocomplete labels as anchors. */
+.monaco-editor .suggest-widget a.label-name {
+  font-family: inherit;
+  font-size: inherit;
+  text-decoration: none;
+}
+
 .editor-toolbar,
 .editor-status {
   background: var(--panel-bar);
