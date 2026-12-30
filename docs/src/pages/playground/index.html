@@ -46,10 +46,22 @@
                 after the worker resolves imports, so formatting and import paths can differ.
               </dd>
             </div>
+            <div>
+              <dt>Share a snapshot</dt>
+              <dd>
+                Share copies a link containing the filename and source. Anyone with the link can
+                read the code. Review shared code before selecting Run. Edits then run
+                automatically.
+              </dd>
+            </div>
           </dl>
         </details>
       </header>
 
+      <div id="shared-file" hidden>
+        <span id="shared-message" role="status"></span>
+        <button id="run-shared" type="button" hidden>Run</button>
+      </div>
       <div id="playground-container">
         <section aria-label="Source file">
           <div class="editor-toolbar">
@@ -63,6 +75,15 @@
               <svg class="rename-icon" aria-hidden="true" viewBox="0 0 24 24">
                 <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.8 2.8 0 0 0-4-4L4.5 15Z" />
               </svg>
+            </button>
+            <button id="share-file" type="button" aria-live="polite" disabled>
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" />
+              </svg>
+              <span>Share</span>
             </button>
             <form id="rename-form" hidden>
               <input
@@ -88,6 +109,8 @@
             </form>
           </div>
           <p id="rename-error" role="alert"></p>
+          <p id="share-message" role="status"></p>
+          <input id="share-link" aria-label="Share link" readonly hidden />
           <div id="input-content"></div>
           <p class="editor-status" id="file-language"></p>
         </section>

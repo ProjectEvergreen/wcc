@@ -1,5 +1,6 @@
 import * as monaco from 'monaco-editor';
 import { prettify } from 'htmlfy';
+import { createShareLink, getExtension, languages, readShareLink } from './share.ts';
 import { declarations } from './declarations.ts';
 import type { Output, PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
@@ -57,20 +58,6 @@ const commonSettings = {
   automaticLayout: true,
   theme: 'night-owl',
 };
-
-const languages = {
-  js: 'JavaScript',
-  ts: 'TypeScript',
-  jsx: 'JSX',
-  tsx: 'TSX',
-} satisfies Record<PlaygroundFile['extension'], string>;
-
-function getExtension(name: string) {
-  const dot = name.lastIndexOf('.');
-  const suffix = name.slice(dot + 1);
-  if (dot < 1 || /[/\\]/.test(name) || !Object.keys(languages).includes(suffix)) return;
-  return suffix as keyof typeof languages;
-}
 
 function configureMonaco() {
   const nightOwl = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
@@ -281,11 +268,78 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
   };
 }
 
-function initialize() {
+function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
+  const share = document.getElementById('share-file') as HTMLButtonElement;
+  const label = share.querySelector('span')!;
+  const message = document.getElementById('share-message')!;
+  const link = document.getElementById('share-link') as HTMLInputElement;
+  let timer: ReturnType<typeof setTimeout>;
+
+  share.disabled = false;
+  share.addEventListener('click', async () => {
+    clearTimeout(timer);
+    share.disabled = true;
+    label.textContent = 'Share';
+    link.hidden = true;
+    message.textContent = '';
+
+    try {
+      const url = await createShareLink({
+        filename: filename.textContent,
+        source: editor.getValue(),
+      });
+      try {
+        await navigator.clipboard.writeText(url);
+        label.textContent = 'Copied!';
+        timer = setTimeout(() => (label.textContent = 'Share'), 2000);
+      } catch {
+        message.textContent = 'Copy this link to share your snapshot.';
+        link.value = url;
+        link.hidden = false;
+        link.focus();
+        link.select();
+      }
+    } catch (error) {
+      message.textContent =
+        error instanceof RangeError
+          ? 'This file is too large to share as a link.'
+          : 'Unable to create a share link in this browser.';
+    } finally {
+      share.disabled = false;
+    }
+  });
+}
+
+async function initialize() {
   configureMonaco();
 
+  // Opening another snapshot in this tab must also reset the previous Run permission.
+  const snapshotHash = /^#v\d+=/;
+  window.addEventListener('hashchange', (event) => {
+    if (snapshotHash.test(location.hash) || snapshotHash.test(new URL(event.oldURL).hash)) {
+      location.reload();
+    }
+  });
+
+  const notice = document.getElementById('shared-file')!;
+  const message = document.getElementById('shared-message')!;
+  const run = document.getElementById('run-shared') as HTMLButtonElement;
+  let shared;
+
+  if (snapshotHash.test(location.hash)) {
+    try {
+      shared = await readShareLink(location.hash);
+      message.textContent =
+        'Review this shared code before running it. Subsequent edits run automatically.';
+      run.hidden = false;
+    } catch {
+      message.textContent = 'Unable to open this playground link. Showing the starter example.';
+    }
+    notice.hidden = false;
+  }
+
   const inputEditor = monaco.editor.create(inputContainer, {
-    model: createModel(filename.textContent, starter.trim()),
+    model: createModel(shared?.filename ?? filename.textContent, shared?.source ?? starter.trim()),
     ...commonSettings,
     ariaLabel: 'Web Component input',
   });
@@ -299,6 +353,7 @@ function initialize() {
   document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 
   setupRename(inputEditor);
+  setupShare(inputEditor);
 
   const updateOutput = setupOutput(outputEditor);
   const status = document.getElementById('playground-status')!;
@@ -347,9 +402,27 @@ function initialize() {
     else compile();
   }
 
-  inputEditor.onDidChangeModelContent(() => scheduleCompilation(300));
-  inputEditor.onDidChangeModel(() => scheduleCompilation());
-  scheduleCompilation();
+  function startCompilation() {
+    inputEditor.onDidChangeModelContent(() => scheduleCompilation(300));
+    inputEditor.onDidChangeModel(() => scheduleCompilation());
+    scheduleCompilation();
+  }
+
+  // Keep both edits and renames inert until the recipient has reviewed the shared file.
+  if (shared) {
+    status.textContent = 'Waiting for Run.';
+    run.addEventListener(
+      'click',
+      () => {
+        notice.hidden = true;
+        inputEditor.focus();
+        startCompilation();
+      },
+      { once: true },
+    );
+  } else {
+    startCompilation();
+  }
 }
 
 if (document.readyState === 'loading') {
