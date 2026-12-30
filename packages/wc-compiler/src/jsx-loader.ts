@@ -713,11 +713,9 @@ export function parseJsx(
     transforms: ['typescript', 'jsx'],
     jsxRuntime: 'preserve',
   });
-  // would be nice if we could do this instead, so we could know ahead of time
-  // const { inferredObservability } = await import(moduleURL);
-  // however, this requires making parseJsx async, but WCC acorn walking is done sync
   const hasOwnObservedAttributes = undefined;
   let inferredObservability = false;
+  let observabilityFlag: E.ExportNamedDeclaration | undefined;
   // TODO: "merge" observedAttributes tracking with constructor tracking
   let observedAttributes: Array<string | E.VariableDeclarator> = [];
   const constructorMembersSignals = new Map<string, { isState: boolean; isComputed: boolean }>();
@@ -809,17 +807,15 @@ export function parseJsx(
         const { declaration } = node;
 
         if (
-          declaration &&
-          declaration.type === 'VariableDeclaration' &&
+          declaration?.type === 'VariableDeclaration' &&
           declaration.kind === 'const' &&
-          declaration.declarations.length === 1
+          declaration.declarations.length === 1 &&
+          identifierName(declaration.declarations[0].id) === 'inferredObservability'
         ) {
-          if (identifierName(declaration.declarations[0].id) === 'inferredObservability') {
-            inferredObservability = Boolean(
-              declaration.declarations[0].init?.type === 'Literal'
-                ? declaration.declarations[0].init.value
-                : undefined,
-            );
+          const { init } = declaration.declarations[0];
+          if (init?.type === 'Literal') {
+            inferredObservability = Boolean(init.value);
+            if (typeof init.value === 'boolean') observabilityFlag = node;
           }
         }
       },
@@ -1015,6 +1011,11 @@ export function parseJsx(
       JSXFragment: () => {},
     },
   );
+
+  // Remove the compile-time flag after the walk so we don't skip the next statement.
+  if (observabilityFlag) {
+    tree.body = tree.body.filter((node) => node !== observabilityFlag);
+  }
 
   // Analyze reads before replacing JSX with render statements. Private-only components still need
   // effects, e.g. `<p>{this.#count.get()}</p>`, even when observedAttributes has no public entries.
