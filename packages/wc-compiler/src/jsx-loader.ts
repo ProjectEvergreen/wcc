@@ -682,6 +682,7 @@ function getModuleId(source: string): string {
     hash = BigInt.asUintN(64, hash * 0x100000001b3n);
   }
 
+  // Use 12 hex digits to keep DOM markers compact while limiting collision risk.
   return hash.toString(16).padStart(16, '0').slice(0, 12);
 }
 
