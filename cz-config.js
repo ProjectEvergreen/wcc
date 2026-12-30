@@ -22,7 +22,7 @@ const scopes = [
   },
   {
     value: 'playground',
-    name: 'playground:   🛝  Changes to the playground',
+    name: 'playground:   🛝  Changes to the playground / REPL',
   },
   {
     value: 'deps',
