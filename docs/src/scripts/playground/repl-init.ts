@@ -1,6 +1,12 @@
 import * as monaco from 'monaco-editor';
 import { prettify } from 'htmlfy';
-import { createShareLink, getExtension, languages, readShareLink } from './share.ts';
+import {
+  createShareLink,
+  getExtension,
+  languages,
+  readShareLink,
+  ShareLimitError,
+} from './share.ts';
 import { declarations } from './declarations.ts';
 import type { Output, PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
@@ -301,8 +307,8 @@ function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
       }
     } catch (error) {
       message.textContent =
-        error instanceof RangeError
-          ? 'This file is too large to share as a link.'
+        error instanceof ShareLimitError
+          ? `${error.message} Shorten the example and try sharing again.`
           : 'Unable to create a share link in this browser.';
     } finally {
       share.disabled = false;
@@ -332,8 +338,11 @@ async function initialize() {
       message.textContent =
         'Review this shared code before running it. Subsequent edits run automatically.';
       run.hidden = false;
-    } catch {
-      message.textContent = 'Unable to open this playground link. Showing the starter example.';
+    } catch (error) {
+      message.textContent =
+        error instanceof ShareLimitError
+          ? `${error.message} Showing the starter example. Ask the sender for a shorter version.`
+          : 'Unable to open this playground link. Showing the starter example.';
     }
     notice.hidden = false;
   }
