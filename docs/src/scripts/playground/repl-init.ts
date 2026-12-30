@@ -258,7 +258,7 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     });
   });
 
-  return function update(result?: Result) {
+  function updateOutput(result?: Result) {
     if (!result) {
       // Leave the current view in place while typing, but don't copy stale output.
       output = {};
@@ -271,49 +271,59 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
         ? { javascript: result.javascript }
         : { ...result, html: prettify(result.html) };
     display();
-  };
+  }
+
+  return { updateOutput, selectHtml: () => select(tabs[0]) };
 }
 
 function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
+  const actions = document.querySelector<HTMLFieldSetElement>('.file-actions')!;
   const share = document.getElementById('share-file') as HTMLButtonElement;
   const label = share.querySelector('span')!;
   const message = document.getElementById('share-message')!;
   const link = document.getElementById('share-link') as HTMLInputElement;
   let timer: ReturnType<typeof setTimeout>;
 
-  share.disabled = false;
-  share.addEventListener('click', async () => {
+  function clearShare() {
     clearTimeout(timer);
-    share.disabled = true;
     label.textContent = 'Share';
     link.hidden = true;
+    link.value = '';
     message.textContent = '';
+  }
 
+  actions.disabled = false;
+  share.addEventListener('click', async () => {
+    clearShare();
+    actions.disabled = true;
+    let url: string | undefined;
     try {
-      const url = await createShareLink({
+      url = await createShareLink({
         filename: filename.textContent,
         source: editor.getValue(),
       });
-      try {
-        await navigator.clipboard.writeText(url);
-        label.textContent = 'Copied!';
-        timer = setTimeout(() => (label.textContent = 'Share'), 2000);
-      } catch {
+      await navigator.clipboard.writeText(url);
+      label.textContent = 'Copied!';
+      timer = setTimeout(() => (label.textContent = 'Share'), 2000);
+    } catch (error) {
+      if (url) {
         message.textContent = 'Copy this link to share your snapshot.';
         link.value = url;
         link.hidden = false;
         link.focus();
         link.select();
+        return;
       }
-    } catch (error) {
       message.textContent =
         error instanceof ShareLimitError
           ? `${error.message} Shorten the example and try sharing again.`
           : 'Unable to create a share link in this browser.';
     } finally {
-      share.disabled = false;
+      actions.disabled = false;
     }
   });
+
+  return clearShare;
 }
 
 async function initialize() {
@@ -347,8 +357,10 @@ async function initialize() {
     notice.hidden = false;
   }
 
+  const defaultFile = { filename: filename.textContent, source: starter.trim() };
+  const initial = shared ?? defaultFile;
   const inputEditor = monaco.editor.create(inputContainer, {
-    model: createModel(shared?.filename ?? filename.textContent, shared?.source ?? starter.trim()),
+    model: createModel(initial.filename, initial.source),
     ...commonSettings,
     ariaLabel: 'Web Component input',
   });
@@ -362,9 +374,10 @@ async function initialize() {
   document.fonts.ready.then(() => monaco.editor.remeasureFonts());
 
   setupRename(inputEditor);
-  setupShare(inputEditor);
+  const clearShare = setupShare(inputEditor);
 
-  const updateOutput = setupOutput(outputEditor);
+  const { updateOutput, selectHtml } = setupOutput(outputEditor);
+  const reset = document.getElementById('reset-file') as HTMLButtonElement;
   const status = document.getElementById('playground-status')!;
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout>;
@@ -411,13 +424,60 @@ async function initialize() {
     else compile();
   }
 
-  function startCompilation() {
-    inputEditor.onDidChangeModelContent(() => scheduleCompilation(300));
-    inputEditor.onDidChangeModel(() => scheduleCompilation());
-    scheduleCompilation();
+  let autoCompile = !shared;
+  // Compare with Monaco's normalized text so opening a link alone never prompts.
+  let baseline = { filename: initial.filename, source: inputEditor.getValue() };
+
+  function hasEdits() {
+    return (
+      filename.textContent !== baseline.filename ||
+      inputEditor.getModel()!.getValueLength() !== baseline.source.length ||
+      inputEditor.getValue() !== baseline.source
+    );
   }
 
+  function sourceChanged(delay: number) {
+    reset.disabled = !snapshotHash.test(location.hash) && !hasEdits();
+    if (autoCompile) scheduleCompilation(delay);
+  }
+
+  inputEditor.onDidChangeModelContent(() => sourceChanged(300));
+  inputEditor.onDidChangeModel(() => sourceChanged(0));
+
+  reset.addEventListener('click', () => {
+    if (
+      hasEdits() &&
+      !window.confirm('Reset the playground to the starter example? Your changes will be lost.')
+    ) {
+      return;
+    }
+
+    if (snapshotHash.test(location.hash)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    notice.hidden = true;
+    run.hidden = true;
+    clearShare();
+    selectHtml();
+
+    // Replace the file before enabling compilation, even if the shared code never ran.
+    autoCompile = false;
+    baseline = defaultFile;
+    if (filename.textContent === defaultFile.filename) {
+      inputEditor.setValue(defaultFile.source);
+    } else {
+      const previous = inputEditor.getModel()!;
+      inputEditor.setModel(createModel(defaultFile.filename, defaultFile.source));
+      previous.dispose();
+    }
+    autoCompile = true;
+    reset.disabled = true;
+    inputEditor.focus();
+    scheduleCompilation();
+  });
+
   // Keep both edits and renames inert until the recipient has reviewed the shared file.
+  reset.disabled = !snapshotHash.test(location.hash);
   if (shared) {
     status.textContent = 'Waiting for Run.';
     run.addEventListener(
@@ -425,12 +485,13 @@ async function initialize() {
       () => {
         notice.hidden = true;
         inputEditor.focus();
-        startCompilation();
+        autoCompile = true;
+        scheduleCompilation();
       },
       { once: true },
     );
   } else {
-    startCompilation();
+    scheduleCompilation();
   }
 }
 

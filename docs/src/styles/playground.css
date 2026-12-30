@@ -207,21 +207,36 @@ div[style*='Geist-Mono'] > span {
   font-size: 0.85rem;
 }
 
+.file-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+#rename-file[hidden] + .file-actions {
+  display: none;
+}
+
+#reset-file,
 #share-file,
 #copy-output {
   flex-shrink: 0;
-  border: 1px solid #365268;
   padding: 0 10px;
   gap: 7px;
 }
 
+#share-file,
+#copy-output {
+  border: 1px solid #365268;
+}
+
+#reset-file span,
 #share-file span,
 #copy-output span {
   font-size: 14px;
-}
-
-#rename-file[hidden] + #share-file {
-  display: none;
 }
 
 .editor-status {
@@ -360,5 +375,17 @@ div[style*='Geist-Mono'] > span {
   #input-content,
   #output-content {
     flex-basis: 50vh;
+  }
+}
+
+@media (max-width: 380px) {
+  #reset-file,
+  #share-file {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  #reset-file svg {
+    display: none;
   }
 }
