@@ -1,15 +1,18 @@
 // this must come first
 import { getParse } from './dom-shim.js';
-import * as acorn from 'acorn';
-import { baseWalker, walkSimple, parseModule } from './jsx-ast-utils.js';
-import { generate } from 'astring';
+import { walkSimple, parseModule } from './ast.js';
 import { serialize } from 'parse5';
-import { getParser, parseJsx } from './jsx-loader.js';
+import { compileJsx } from './jsx/compiler.js';
+import { getParser } from './jsx/parser.js';
+import { Signal } from 'signal-polyfill';
 import { transform } from 'sucrase';
 import fs from 'fs';
 import type { SsrNode, CustomElementConstructor, SsrElement } from './dom-shim.js';
 import type { DefaultTreeAdapterTypes as H } from 'parse5';
 import type * as E from 'estree-jsx';
+
+// Components using Signals need the polyfill in the same realm as their SSR imports.
+(globalThis as typeof globalThis & { Signal: typeof Signal }).Signal = Signal;
 
 export type Metadata = {
   [key: string]: {
@@ -149,13 +152,8 @@ function registerDependencies(moduleURL: URL, definitions: Definitions, depth = 
   const moduleContents = fs.readFileSync(moduleURL, 'utf-8');
   const moduleCode = transformModule(moduleURL, moduleContents);
   const nextDepth = (depth += 1);
-  const customParser = getParser(moduleURL);
-  const parser = customParser ? customParser.parser : acorn.Parser;
-  const config = customParser
-    ? customParser.config
-    : {
-        ...baseWalker,
-      };
+  const { parser, walker } = getParser(moduleURL);
+  let source: string | undefined;
 
   walkSimple(
     parseModule(moduleCode, parser),
@@ -182,33 +180,28 @@ function registerDependencies(moduleURL: URL, definitions: Definitions, depth = 
           const tagName = definitionTagName(args[0]);
           const component = args[1];
           if (!tagName || component?.type !== 'Identifier') return;
-          const tree = parseJsx(moduleURL);
+          // All definitions in this module share the same compiled source.
+          source ??= compileJsx(moduleContents);
           const isEntry = nextDepth - 1 === 1;
 
           definitions[tagName] = {
             instanceName: component.name,
             moduleURL,
-            source: generate(tree),
+            source,
             url: moduleURL,
             isEntry,
           };
         }
       },
     },
-    config,
+    walker,
   );
 }
 
 async function getTagName(moduleURL: URL): Promise<string | undefined> {
   const moduleContents = await fs.promises.readFile(moduleURL, 'utf-8');
   const moduleCode = transformModule(moduleURL, moduleContents);
-  const customParser = getParser(moduleURL);
-  const parser = customParser ? customParser.parser : acorn.Parser;
-  const config = customParser
-    ? customParser.config
-    : {
-        ...baseWalker,
-      };
+  const { parser, walker } = getParser(moduleURL);
   let tagName: string | undefined;
 
   walkSimple(
@@ -224,7 +217,7 @@ async function getTagName(moduleURL: URL): Promise<string | undefined> {
         }
       },
     },
-    config,
+    walker,
   );
 
   return tagName;

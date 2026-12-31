@@ -2,11 +2,7 @@
 // https://github.com/nodejs/node/discussions/41711
 import fs from 'fs';
 import path from 'path';
-import {
-  load as experimentalLoadJsx,
-  resolve as experimentalResolveJsx,
-} from 'wc-compiler/jsx-loader';
-import type { LoadHook, ResolveHook } from 'node:module';
+import type { LoadHook } from 'node:module';
 
 export async function load(
   url: Parameters<LoadHook>[0],
@@ -17,8 +13,6 @@ export async function load(
 
   if (ext === '') {
     return loadBin(url, context, defaultLoad);
-  } else if (ext === '.jsx' || ext === '.tsx') {
-    return experimentalLoadJsx(url, context, defaultLoad);
   } else if (ext === '.css') {
     return {
       format: 'module',
@@ -27,30 +21,7 @@ export async function load(
     };
   }
 
-  // Preserve the same legacy forwarding as the library's loader hooks.
-  return (defaultLoad as (...args: unknown[]) => ReturnType<typeof defaultLoad>)(
-    url,
-    context,
-    defaultLoad,
-  );
-}
-
-export function resolve(
-  specifier: Parameters<ResolveHook>[0],
-  context: Parameters<ResolveHook>[1],
-  defaultResolve: Parameters<ResolveHook>[2],
-): ReturnType<ResolveHook> {
-  const ext = path.extname(specifier);
-
-  if (ext === '.jsx' || ext === '.tsx') {
-    return experimentalResolveJsx(specifier, context, defaultResolve);
-  } else {
-    return (defaultResolve as (...args: unknown[]) => ReturnType<typeof defaultResolve>)(
-      specifier,
-      context,
-      defaultResolve,
-    );
-  }
+  return defaultLoad(url, context);
 }
 
 async function loadBin(

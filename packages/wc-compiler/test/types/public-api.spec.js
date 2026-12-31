@@ -16,12 +16,16 @@ describe('Published TypeScript declarations', function () {
     const source = `
       import { renderToString, renderFromHTML } from 'wc-compiler';
       import { getParse } from 'wc-compiler/dom-shim';
-      import { getParser, parseJsx, load, resolve } from 'wc-compiler/jsx-loader';
+      import { compileJsx, compileJsxToAst } from 'wc-compiler/jsx';
       import { effect } from 'wc-compiler/effect';
       import 'wc-compiler/register';
       import 'wc-compiler/jsx-runtime';
       import type { Metadata, renderToString as RenderToString, renderFromHTML as RenderFromHTML } from 'wc-compiler';
 
+      // @ts-expect-error - parser selection is internal to WCC
+      import { getParser } from 'wc-compiler/jsx';
+      // @ts-expect-error - use wc-compiler/register to install the internal JSX loader
+      import * as loader from 'wc-compiler/jsx-loader';
       // @ts-expect-error - SSR implementation types are not public API
       import type { SsrNode } from 'wc-compiler/dom-shim';
       // @ts-expect-error - SSR implementation types are not public API
@@ -43,8 +47,8 @@ describe('Published TypeScript declarations', function () {
       await fromHtml('<div></div>');
       await fromHtml('<div></div>', undefined);
       getParse('<div></div>');
-      getParser(new URL('file:///component.jsx'));
-      const tree = parseJsx(new URL('file:///component.tsx'));
+      const tree = compileJsxToAst('export const count: number = 0;');
+      const javascript: string = compileJsx('export const count: number = 0;');
       const statement = tree.body[0];
       if (statement?.type === 'ExpressionStatement' && statement.expression.type === 'JSXElement') {
         const opening: 'JSXOpeningElement' = statement.expression.openingElement.type;

@@ -11,16 +11,26 @@ export const declarations = [
   },
 ];
 
+// Monaco resolves wc-compiler/jsx-runtime by its public name and follows its relative imports.
+const wccFiles: Record<string, string> = {
+  'jsx-runtime.d.ts': 'jsx/runtime.d.ts',
+  'jsx.d.ts': 'jsx/jsx.d.ts',
+  'jsx-attributes.d.ts': 'jsx/jsx-attributes.d.ts',
+  'effect.d.ts': 'effect.d.ts',
+};
+
 for (const name of ['wc-compiler', 'signal-polyfill']) {
   const directory = new URL('.', import.meta.resolve(name));
   const files =
     name === 'wc-compiler'
-      ? ['jsx-runtime.d.ts', 'jsx.d.ts', 'jsx-attributes.d.ts', 'effect.d.ts']
-      : (await readdir(directory)).filter((file) => file.endsWith('.d.ts'));
-  for (const file of files) {
+      ? Object.entries(wccFiles)
+      : (await readdir(directory))
+          .filter((file) => file.endsWith('.d.ts'))
+          .map((file) => [file, file]);
+  for (const [file, path] of files) {
     declarations.push({
       filePath: `file:///node_modules/${name}/${file}`,
-      content: await readFile(new URL(file, directory), 'utf8'),
+      content: await readFile(new URL(path, directory), 'utf8'),
     });
   }
 }

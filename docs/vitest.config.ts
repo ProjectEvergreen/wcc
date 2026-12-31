@@ -1,7 +1,6 @@
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
-import { parseJsx } from 'wc-compiler/jsx-loader';
-import { generate } from 'astring';
+import { compileJsx } from 'wc-compiler/jsx';
 import { greenwoodPluginImportText } from '@greenwood/plugin-import-text';
 // @ts-expect-error - Greenwood does not publish declarations for this internal module.
 import { greenwoodPluginStandardCss } from '@greenwood/cli/src/plugins/resource/plugin-standard-css.js';
@@ -27,11 +26,8 @@ function transformJsx(): Plugin {
     enforce: 'pre',
     transform: (src, id) => {
       if (id.endsWith('.tsx') || id.endsWith('.jsx')) {
-        const tree = parseJsx(new URL(`file://${id}`));
-        const contents = generate(tree);
-
         return {
-          code: contents,
+          code: compileJsx(src),
           map: null,
         };
       }

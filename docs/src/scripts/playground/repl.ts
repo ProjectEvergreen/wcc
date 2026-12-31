@@ -1,6 +1,5 @@
 import { renderToString } from 'wc-compiler';
-import { parseJsx } from 'wc-compiler/jsx-loader';
-import { generate } from 'astring';
+import { compileJsx } from 'wc-compiler/jsx';
 import { transform } from 'sucrase';
 import { parse } from 'acorn';
 
@@ -31,12 +30,7 @@ function compileSource({ extension, source }: PlaygroundFile) {
   }
 
   if (extension === 'jsx' || extension === 'tsx') {
-    const sourceURL = moduleUrl(source);
-    try {
-      return generate(parseJsx(new URL(sourceURL)));
-    } finally {
-      URL.revokeObjectURL(sourceURL);
-    }
+    return compileJsx(source);
   }
 
   return source;

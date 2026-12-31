@@ -14,7 +14,7 @@
     "jsx": "preserve",
     "jsxImportSource": "wc-compiler",
     "paths": {
-      "wc-compiler/jsx-runtime": ["./src/jsx-runtime.ts"]
+      "wc-compiler/jsx-runtime": ["./src/jsx/runtime.ts"]
     },
     "lib": ["DOM", "ESNext"]
   },

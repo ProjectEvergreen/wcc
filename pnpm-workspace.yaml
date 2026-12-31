@@ -5,6 +5,10 @@ packages:
 overrides:
   wc-compiler: workspace:*
 
+# Use the workspace compiler until Greenwood adopts its source-based JSX API.
+patchedDependencies:
+  '@greenwood/plugin-import-jsx@0.35.0-alpha.5': patches/greenwood-plugin-import-jsx.patch
+
 allowBuilds:
   # Vite / Vitest use esbuild and its postinstall script installs a platform-specific binary
   esbuild: true
