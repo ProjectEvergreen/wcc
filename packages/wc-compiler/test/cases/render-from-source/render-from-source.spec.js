@@ -90,17 +90,17 @@ describe('renderFromSource', function () {
     const baseURL = new URL('./src/', import.meta.url);
     const module = `
       import './badge.js';
-      export default class Parent extends HTMLElement {
+      export default class ProductCard extends HTMLElement {
         connectedCallback() { this.innerHTML = './badge.js<source-badge></source-badge>'; }
       }
-      customElements.define('source-parent', Parent);
+      customElements.define('source-product-card', ProductCard);
     `;
     const { html, metadata } = await renderFromSource(module, { baseURL });
 
     expect(html).to.contain('./badge.js<source-badge><span>New</span></source-badge>');
     expect(metadata['source-badge'].moduleURL.href).to.equal(new URL('./badge.js', baseURL).href);
     expect(metadata['source-badge'].isEntry).to.equal(false);
-    expect(metadata['source-parent'].source).to.equal(module);
+    expect(metadata['source-product-card'].source).to.equal(module);
   });
 
   it('resolves worker imports without changing the compiled output', async function () {
