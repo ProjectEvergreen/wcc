@@ -106,7 +106,7 @@ async function renderComponentRoots<T extends SsrNode>(
             : elementInstance.childNodes;
         } else {
           console.warn(
-            `WARNING: customElement <${tagName}> detected but not serialized.  You may not have exported it.`,
+            `WARNING: customElement <${tagName}> was not registered after importing ${moduleURL.href}.`,
           );
         }
       } else {
@@ -228,12 +228,12 @@ async function initializeCustomElement(
   node: Partial<SsrNode> = {},
   props: unknown = {},
 ): Promise<SsrElement | undefined> {
-  const registry = customElements as unknown as {
-    get(name?: string): CustomElementConstructor | undefined;
-  };
-  const registered = registry.get(tagName);
+  // Import first so the module can register its elements before we look up the tag.
   const component = (await import(elementURL.href)) as ComponentModule;
-  const element = registered ?? component.default;
+  const registry = customElements as unknown as {
+    get(name: string): CustomElementConstructor | undefined;
+  };
+  const element = tagName === undefined ? component.default : registry.get(tagName);
   const dataLoader = component.getData;
   const data = props ? props : dataLoader ? await dataLoader(props) : {};
 

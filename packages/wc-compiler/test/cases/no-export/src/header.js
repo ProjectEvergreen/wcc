@@ -4,7 +4,7 @@ template.innerHTML = `
   <header>This is the header component.</header>
 `;
 
-class HeaderComponent extends HTMLElement {
+export class HeaderComponent extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
