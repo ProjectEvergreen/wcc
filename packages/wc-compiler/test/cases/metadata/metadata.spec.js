@@ -15,7 +15,7 @@
  *     index.js
  */
 import { expect } from 'chai';
-import { renderToString } from 'wc-compiler';
+import { renderFromHTML, renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Metadata graph';
@@ -59,6 +59,18 @@ describe('Run WCC For ', function () {
 
       it('should mark the navigation module as NOT entry point', function () {
         expect(assetMetadata['wcc-navigation'].isEntry).to.equal(false);
+      });
+
+      it('should register a nested dependency again when it is also an explicit entry point', async function () {
+        const { metadata } = await renderFromHTML(
+          '<wcc-header></wcc-header><wcc-navigation></wcc-navigation>',
+          [
+            new URL('./src/components/header.js', import.meta.url),
+            new URL('./src/components/navigation.js', import.meta.url),
+          ],
+        );
+
+        expect(metadata['wcc-navigation'].isEntry).to.equal(true);
       });
     });
   });

@@ -2,7 +2,7 @@ import { generate } from 'astring';
 import { transform } from 'sucrase';
 import { html } from 'parse5';
 import { parseModule, walkSimple } from '../ast.js';
-import { getJsxParser } from './parser.js';
+import { jsxParser, jsxWalker } from './parser.js';
 import * as ast from './ast-utils.js';
 import type * as E from 'estree-jsx';
 import type { DefaultTreeAdapterTypes as H } from 'parse5';
@@ -750,8 +750,7 @@ export function compileJsxToAst(
   let componentName = '';
   let hasShadowRoot = false;
   let hasDisconnectedCallback = false;
-  const { parser, walker } = getJsxParser();
-  const tree = parseModule(result.code, parser);
+  const tree = parseModule(result.code, jsxParser);
 
   // initial pass to get certain information before running JSX transformations (could we do this in one pass?)
   // 1. if `inferredObservability` is set
@@ -810,7 +809,7 @@ export function compileJsxToAst(
                 }
               },
             },
-            walker,
+            jsxWalker,
           );
 
           for (const n1 of node.body.body) {
@@ -963,7 +962,7 @@ export function compileJsxToAst(
         }
       },
     },
-    walker,
+    jsxWalker,
   );
 
   // Remove the compile-time flag after the walk so we don't skip the next statement.
@@ -1142,7 +1141,7 @@ export function compileJsxToAst(
           }
         },
       },
-      walker,
+      jsxWalker,
     );
   }
 
@@ -1298,7 +1297,7 @@ export function compileJsxToAst(
         }
       },
     },
-    walker,
+    jsxWalker,
   );
 
   compileJsxValueExpressions(tree, context);
@@ -1461,7 +1460,7 @@ export function compileJsxToAst(
           }
         },
       },
-      walker,
+      jsxWalker,
     );
 
     // inject WCC's effect function
