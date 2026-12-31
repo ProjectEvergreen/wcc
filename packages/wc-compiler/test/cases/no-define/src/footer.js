@@ -2,7 +2,7 @@ const template = document.createElement('template');
 
 template.innerHTML = '<footer>This is the footer component.</footer>';
 
-class FooterComponent extends HTMLElement {
+export default class FooterComponent extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
@@ -12,5 +12,3 @@ class FooterComponent extends HTMLElement {
     this.shadowRoot.appendChild(template.content.cloneNode(true));
   }
 }
-
-customElements.define('app-no-define-footer', FooterComponent);

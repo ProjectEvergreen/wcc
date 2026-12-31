@@ -1,9 +1,9 @@
 /*
  * Use Case
- * Run wcc against a single custom element using with no default export
+ * Render custom elements without a default export.
  *
  * User Result
- * Should run without any errors from the DOM shim.
+ * Only the root component passed to renderToString requires a default export.
  *
  * User Workspace
  * src/
@@ -16,7 +16,7 @@ import { expect } from 'chai';
 import { renderToString, renderFromHTML } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
-  const LABEL = 'Single Custom Element with no default export';
+  const LABEL = 'Custom elements without a default export';
 
   describe(LABEL, function () {
     describe('renderToString', () => {
@@ -32,7 +32,7 @@ describe('Run WCC For ', function () {
         meta = metadata;
       });
 
-      it('should not throw an error', function () {
+      it('should return undefined for a root without a default export', function () {
         expect(rawHtml).to.equal(undefined);
       });
 
@@ -42,39 +42,30 @@ describe('Run WCC For ', function () {
     });
 
     describe('renderFromHTML', () => {
-      let rawHtml;
-      let meta;
-      const contents = `
-        <html>
-          <head>
-            <title>No Export Test</title>
-          </head>
-          <body>
-            <app-no-export-header></app-no-export-header>
-            <h1>Hello World</h1>
-            <app-no-export-footer></app-no-export-footer>
-          </body>
-        </html>
-      `;
+      // https://github.com/ProjectEvergreen/wcc/issues/360
+      it('should render a named export consistently across instances and calls', async function () {
+        const header = new URL('./src/header.js', import.meta.url);
+        const contents = '<app-no-export-header></app-no-export-header>'.repeat(2);
+        const expected =
+          '<app-no-export-header><template shadowrootmode="open">' +
+          '<header>This is the header component.</header>' +
+          '</template></app-no-export-header>';
+        const first = await renderFromHTML(contents, [header]);
+        const second = await renderFromHTML(contents, [header]);
 
-      before(async function () {
-        const { html, metadata } = await renderFromHTML(contents, [
-          new URL('./src/footer.js', import.meta.url),
-          new URL('./src/header.js', import.meta.url),
-        ]);
-
-        rawHtml = html;
-        meta = metadata;
+        expect(first.html.replace(/>\s+</g, '><')).to.equal(expected.repeat(2));
+        expect(second.html).to.equal(first.html);
+        expect(first.metadata).to.have.property('app-no-export-header');
       });
 
-      it('should not throw an error and return the expected contents', function () {
-        expect(rawHtml.replace(/ /g, '').replace(/\n/g, '')).to.equal(
-          contents.replace(/ /g, '').replace(/\n/g, ''),
+      it('should render a registered element with no exports', async function () {
+        const { html, metadata } = await renderFromHTML(
+          '<app-no-export-footer></app-no-export-footer>',
+          [new URL('./src/footer.js', import.meta.url)],
         );
-      });
 
-      it('should have two definitions', function () {
-        expect(Object.keys(meta).length).to.equal(2);
+        expect(html).to.include('<footer>This is the footer component.</footer>');
+        expect(metadata).to.have.property('app-no-export-footer');
       });
     });
   });

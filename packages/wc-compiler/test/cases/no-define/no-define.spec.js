@@ -1,6 +1,6 @@
 /*
  * Use Case
- * Run wcc against a single custom element using with no customElements.define
+ * Render modules that do not register a custom element on import.
  *
  * User Result
  * Should run without any errors from the DOM shim.
@@ -16,7 +16,7 @@ import { expect } from 'chai';
 import { renderToString, renderFromHTML } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
-  const LABEL = 'Single Custom Element with no customElements.define';
+  const LABEL = 'Unregistered custom elements';
 
   describe(LABEL, function () {
     describe('renderToString', () => {
@@ -47,7 +47,7 @@ describe('Run WCC For ', function () {
       const contents = `
         <html>
           <head>
-            <title>No Export Test</title>
+            <title>No Registration Test</title>
           </head>
           <body>
             <app-no-define-header></app-no-define-header>
@@ -67,14 +67,24 @@ describe('Run WCC For ', function () {
         meta = metadata;
       });
 
-      it('should not throw an error and return the expected contents', function () {
+      it('should leave unregistered tags unchanged even with a default export', function () {
         expect(rawHtml.replace(/ /g, '').replace(/\n/g, '')).to.equal(
           contents.replace(/ /g, '').replace(/\n/g, ''),
         );
       });
 
-      it('should not have any definition', function () {
-        expect(Object.keys(meta).length).to.equal(2);
+      it('should only discover the definition in the header module', function () {
+        expect(Object.keys(meta)).to.deep.equal(['app-no-define-header']);
+      });
+
+      it('should preserve fallback content without registration or a default export', async function () {
+        const input = '<app-no-define>Fallback content</app-no-define>';
+        const { html, metadata } = await renderFromHTML(input, [
+          new URL('./src/no-define.js', import.meta.url),
+        ]);
+
+        expect(html).to.equal(input);
+        expect(metadata).to.deep.equal({});
       });
     });
   });

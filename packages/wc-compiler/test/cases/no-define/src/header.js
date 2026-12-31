@@ -4,7 +4,7 @@ template.innerHTML = `
   <header>This is the header component.</header>
 `;
 
-class HeaderComponent extends HTMLElement {
+export default class HeaderComponent extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
@@ -15,4 +15,7 @@ class HeaderComponent extends HTMLElement {
   }
 }
 
-customElements.define('app-no-define-header', HeaderComponent);
+// WCC can discover the definition, but importing this module does not register it
+export function register() {
+  customElements.define('app-no-define-header', HeaderComponent);
+}
