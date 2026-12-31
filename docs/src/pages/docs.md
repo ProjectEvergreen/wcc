@@ -13,7 +13,7 @@ Below are the various APIs and capabilities of WCC.
 
 ### renderToString
 
-This function takes a `URL` "entry point" to a JavaScript file that defines a custom element, and returns the static HTML output of its rendered contents.
+This function takes the `URL` of a JavaScript module and returns the static HTML rendered by its default export. Use `export default` to identify the root component, even if the module also registers it with `customElements.define()`.
 
 <!-- prettier-ignore-start -->
 
@@ -113,7 +113,9 @@ You can also manually set the `innerHTML` of a Shadow Root if you don't want to 
 
 ### renderFromHTML
 
-This function takes a string of HTML and an optional array of any top-level custom elements used in the HTML, and returns the static HTML output of the rendered content. WCC will follow and recursively render any imports from those top-level custom elements, however.
+This function takes an HTML string and an optional array of module URLs for the top-level custom elements in that HTML. **WCC** follows their imports to discover nested components.
+
+For each custom element, **WCC** imports its module and looks up the tag name in the Custom Element Registry. Register the class with `customElements.define()` when the module loads. The class can have a named export, a default export, or no export at all.
 
 <!-- prettier-ignore-start -->
 
@@ -144,7 +146,7 @@ This function takes a string of HTML and an optional array of any top-level cust
 
 <!-- prettier-ignore-end -->
 
-Pass only the URLs for `Header` and `Footer` in the array. WCC follows their imports to discover nested custom elements.
+Pass only the URLs for `Header` and `Footer` in the array. If `Header` imports a navigation component, you can omit the navigation module from the array.
 
 ## Metadata
 
@@ -336,8 +338,8 @@ For example, you could preload a counter component with an initial counter state
 
 ## Conventions
 
-- Make sure to define your custom elements with `customElements.define`
-- Make sure to include an `export default` for your custom element base class
+- Register elements used in HTML with `customElements.define()`
+- Use `export default` for the root component passed to `renderToString()`
 - Avoid [touching the DOM in `constructor` methods](https://twitter.com/techytacos/status/1514029967981494280)
 
 ## TypeScript
