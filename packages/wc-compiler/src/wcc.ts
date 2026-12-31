@@ -96,7 +96,13 @@ async function renderComponentRoots<T extends SsrNode>(
 
       if (definitions[tagName]) {
         const { moduleURL } = definitions[tagName];
-        const elementInstance = await initializeCustomElement(moduleURL, tagName, node);
+        // Import first so the module can register its elements before we look up the tag.
+        const component = (await import(moduleURL.href)) as ComponentModule;
+        const elementInstance = await initializeCustomElement(
+          component,
+          registeredElement(tagName),
+          node,
+        );
 
         if (elementInstance) {
           const hasShadow = elementInstance.shadowRoot;
@@ -140,29 +146,12 @@ async function renderComponentRoots<T extends SsrNode>(
 }
 
 type ModuleDependency = URL | { tagName: string; instanceName: string };
-type ModuleAnalysis = {
-  moduleURL: URL;
-  source: string;
-  tagName: string | undefined;
-  dependencies: ModuleDependency[];
-};
-type ModuleCache = Map<string, ModuleAnalysis>;
 
-/**
- * Read and transform a module into JavaScript, then discover its imports
- * and custom element definitions in source order.
- *
- * Cache only the analysis for this render. Registration still follows each
- * import path because entry point detection depends on the module's depth.
- */
-async function analyzeModule(moduleURL: URL, modules: ModuleCache): Promise<ModuleAnalysis> {
-  const cached = modules.get(moduleURL.href);
-  if (cached) return cached;
-
+// Discover imports and definitions in source order, including those emitted by the JSX compiler.
+async function analyzeModule(moduleURL: URL) {
   const moduleContents = await readFile(moduleURL, 'utf-8');
   const source = await transformModule(moduleURL, moduleContents);
   const dependencies: ModuleDependency[] = [];
-  let tagName: string | undefined;
 
   // Acorn walks synchronously. Collect imports and definitions in encounter order
   // so we can await each imported module before registering later definitions.
@@ -178,7 +167,6 @@ async function analyzeModule(moduleURL: URL, modules: ModuleCache): Promise<Modu
     ExpressionStatement(node) {
       if (!isCustomElementDefinitionNode(node)) return;
       const [tag, component] = node.expression.arguments;
-      tagName = tag?.type === 'Literal' && typeof tag.value === 'string' ? tag.value : undefined;
       const name = definitionTagName(tag);
       if (name && component?.type === 'Identifier') {
         dependencies.push({ tagName: name, instanceName: component.name });
@@ -186,54 +174,59 @@ async function analyzeModule(moduleURL: URL, modules: ModuleCache): Promise<Modu
     },
   });
 
-  const analysis = { moduleURL, source, tagName, dependencies };
-  modules.set(moduleURL.href, analysis);
-  return analysis;
+  return { source, dependencies };
 }
 
 /**
- * Recursively analyze imported modules and register custom element definitions in the order they were discovered.
+ * Visit each module once per render. Return its direct imports so an unregistered
+ * layout can select them as entries even when they also occur deeper in the graph.
  */
 async function registerDependencies(
-  module: ModuleAnalysis,
+  moduleURL: URL,
   definitions: Definitions,
-  depth: number,
-  modules: ModuleCache,
-  ancestors = new Set<string>(),
-): Promise<void> {
-  const { moduleURL, source, dependencies } = module;
-  ancestors.add(moduleURL.href);
+  visited = new Set<string>(),
+): Promise<URL[]> {
+  if (visited.has(moduleURL.href)) return [];
+  visited.add(moduleURL.href);
+
+  const { source, dependencies } = await analyzeModule(moduleURL);
+  const imports: URL[] = [];
+
   for (const dependency of dependencies) {
     if (dependency instanceof URL) {
-      // Stop circular imports without skipping a shared dependency on a different path.
-      if (ancestors.has(dependency.href)) continue;
-      const child = await analyzeModule(dependency, modules);
-      await registerDependencies(child, definitions, depth + 1, modules, ancestors);
+      imports.push(dependency);
+      await registerDependencies(dependency, definitions, visited);
     } else {
       definitions[dependency.tagName] = {
         instanceName: dependency.instanceName,
         moduleURL,
         source,
         url: moduleURL,
-        isEntry: depth === 1,
+        isEntry: false,
       };
     }
   }
-  ancestors.delete(moduleURL.href);
+  return imports;
+}
+
+function markEntryModules(definitions: Definitions, urls: URL[]): void {
+  const entries = new Set(urls.map((url) => url.href));
+
+  for (const definition of Object.values(definitions)) {
+    definition.isEntry = entries.has(definition.moduleURL.href);
+  }
+}
+
+function registeredElement(tagName: string): CustomElementConstructor | undefined {
+  return customElements.get(tagName) as unknown as CustomElementConstructor | undefined;
 }
 
 async function initializeCustomElement(
-  elementURL: URL,
-  tagName?: string,
+  component: ComponentModule,
+  element: CustomElementConstructor | undefined,
   node: Partial<SsrNode> = {},
   props: unknown = {},
 ): Promise<SsrElement | undefined> {
-  // Import first so the module can register its elements before we look up the tag.
-  const component = (await import(elementURL.href)) as ComponentModule;
-  const registry = customElements as unknown as {
-    get(name: string): CustomElementConstructor | undefined;
-  };
-  const element = tagName === undefined ? component.default : registry.get(tagName);
   const dataLoader = component.getData;
   const data = props ? props : dataLoader ? await dataLoader(props) : {};
 
@@ -260,12 +253,22 @@ async function renderToString(
   props: unknown = {},
 ): Promise<RenderResult> {
   const definitions: Definitions = {};
-  const modules: ModuleCache = new Map();
-  const entry = await analyzeModule(elementURL, modules);
-  const elementTagName = wrappingEntryTag ? entry.tagName : undefined;
-  await registerDependencies(entry, definitions, elementTagName ? 1 : 0, modules);
-  const elementInstance = await initializeCustomElement(elementURL, undefined, undefined, props);
+  const imports = await registerDependencies(elementURL, definitions);
+  const component = (await import(elementURL.href)) as ComponentModule;
+  const root = component.default;
 
+  // A registration may use an alias, or its define call may never have run.
+  const elementTagName = root
+    ? Object.keys(definitions).find((tag) => registeredElement(tag) === root)
+    : undefined;
+
+  if (elementTagName) {
+    definitions[elementTagName].isEntry = true;
+  } else if (root) {
+    markEntryModules(definitions, imports);
+  }
+
+  const elementInstance = await initializeCustomElement(component, root, undefined, props);
   let html;
 
   // in case the entry point isn't valid
@@ -273,24 +276,25 @@ async function renderToString(
     elementInstance.nodeName = elementTagName ?? '';
     elementInstance.tagName = elementTagName ?? '';
 
-    await renderComponentRoots(
-      elementInstance.shadowRoot
-        ? {
-            nodeName: '#document-fragment',
-            childNodes: [elementInstance],
-          }
-        : elementInstance,
-      definitions,
-    );
+    // The root has already been initialized. Only render its descendants.
+    if (elementInstance.shadowRoot) {
+      elementInstance.childNodes = [
+        ...elementInstance.shadowRoot.childNodes,
+        ...elementInstance.childNodes,
+      ];
+    }
+
+    await renderComponentRoots(elementInstance, definitions);
+    const contents = serialize(elementInstance as unknown as H.ParentNode);
 
     html =
       wrappingEntryTag && elementTagName
         ? `
         <${elementTagName}>
-          ${serialize(elementInstance as unknown as H.ParentNode)}
+          ${contents}
         </${elementTagName}>
       `
-        : serialize(elementInstance as unknown as H.ParentNode);
+        : contents;
   } else {
     console.warn('WARNING: No custom element class found for this entry point.');
   }
@@ -303,12 +307,13 @@ async function renderToString(
 
 async function renderFromHTML(html: string, elements: URL[] = []): Promise<HtmlRenderResult> {
   const definitions: Definitions = {};
-  const modules: ModuleCache = new Map();
+  const visited = new Set<string>();
 
   for (const url of elements) {
-    const entry = await analyzeModule(url, modules);
-    await registerDependencies(entry, definitions, 1, modules);
+    await registerDependencies(url, definitions, visited);
   }
+
+  markEntryModules(definitions, elements);
 
   const elementTree = getParse(html)(html);
   const finalTree = await renderComponentRoots(elementTree, definitions);

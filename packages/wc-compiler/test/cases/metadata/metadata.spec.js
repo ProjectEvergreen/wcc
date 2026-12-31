@@ -10,7 +10,9 @@
  *   components/
  *     footer.js
  *     header.js
+ *     menu.js
  *     navigation.js
+ *     toolbar.js
  *   pages/
  *     index.js
  */
@@ -48,7 +50,7 @@ describe('Run WCC For ', function () {
       expect(hydrateScripts[0][0]).to.equal('wcc-footer');
     });
 
-    describe('Entry Points', () => {
+    describe('renderToString entry points for a layout', () => {
       it('should mark the footer module as an entry point', function () {
         expect(assetMetadata['wcc-footer'].isEntry).to.equal(true);
       });
@@ -57,20 +59,65 @@ describe('Run WCC For ', function () {
         expect(assetMetadata['wcc-header'].isEntry).to.equal(true);
       });
 
-      it('should mark the navigation module as NOT entry point', function () {
+      it('should not mark the nested navigation module as an entry point', function () {
         expect(assetMetadata['wcc-navigation'].isEntry).to.equal(false);
       });
+    });
 
-      it('should register a nested dependency again when it is also an explicit entry point', async function () {
-        const { metadata } = await renderFromHTML(
-          '<wcc-header></wcc-header><wcc-navigation></wcc-navigation>',
-          [
-            new URL('./src/components/header.js', import.meta.url),
-            new URL('./src/components/navigation.js', import.meta.url),
-          ],
-        );
+    describe('renderFromHTML entry points when Header imports Navigation', () => {
+      const html = '<wcc-header></wcc-header>';
+      const headerURL = new URL('./src/components/header.js', import.meta.url);
+      const navigationURL = new URL('./src/components/navigation.js', import.meta.url);
 
+      it('should mark only Header when only its URL is supplied', async function () {
+        const { metadata } = await renderFromHTML(html, [headerURL]);
+
+        expect(metadata['wcc-header'].isEntry).to.equal(true);
+        expect(metadata['wcc-navigation'].isEntry).to.equal(false);
+      });
+
+      it('should mark both modules when Navigation is listed after Header', async function () {
+        const { metadata } = await renderFromHTML(html, [headerURL, navigationURL]);
+
+        expect(metadata['wcc-header'].isEntry).to.equal(true);
         expect(metadata['wcc-navigation'].isEntry).to.equal(true);
+      });
+
+      it('should mark both modules when Navigation is listed before Header', async function () {
+        const { metadata } = await renderFromHTML(html, [navigationURL, headerURL]);
+
+        expect(metadata['wcc-header'].isEntry).to.equal(true);
+        expect(metadata['wcc-navigation'].isEntry).to.equal(true);
+      });
+    });
+
+    describe('Entry points when Toolbar imports Menu and each module defines two tags', () => {
+      const toolbarURL = new URL('./src/components/toolbar.js', import.meta.url);
+
+      it('renderFromHTML should mark both definitions in the supplied module even if only Search is used', async () => {
+        const { html, metadata } = await renderFromHTML('<wcc-search></wcc-search>', [toolbarURL]);
+
+        expect(html).to.equal('<wcc-search><input type="search"></wcc-search>');
+        expect(metadata['wcc-toolbar'].isEntry).to.equal(true);
+        expect(metadata['wcc-search'].isEntry).to.equal(true);
+        expect(metadata['wcc-menu'].isEntry).to.equal(false);
+        expect(metadata['wcc-menu-item'].isEntry).to.equal(false);
+      });
+
+      it('renderToString should mark only the registered root by default', async () => {
+        const { metadata } = await renderToString(toolbarURL);
+
+        expect(metadata['wcc-toolbar'].isEntry).to.equal(true);
+        expect(metadata['wcc-search'].isEntry).to.equal(false);
+        expect(metadata['wcc-menu'].isEntry).to.equal(false);
+        expect(metadata['wcc-menu-item'].isEntry).to.equal(false);
+      });
+
+      it('renderToString should return the same metadata with or without the wrapper', async () => {
+        const wrapped = await renderToString(toolbarURL);
+        const unwrapped = await renderToString(toolbarURL, false);
+
+        expect(unwrapped.metadata).to.deep.equal(wrapped.metadata);
       });
     });
   });
