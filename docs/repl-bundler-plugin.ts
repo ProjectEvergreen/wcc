@@ -8,33 +8,22 @@ import type { Plugin } from 'rollup';
 import type { RollupCommonJSOptions } from '@rollup/plugin-commonjs';
 import type { ResourcePlugin } from '@greenwood/cli';
 
-// WCC reads source files through fs. The worker reads the same URLs as text.
+// WCC reads source files through node:fs/promises. The worker fetches Blob URLs.
 function polyfillNodeBuiltInsRollupPlugin(): Plugin {
   return {
     name: 'polyfill-node-built-ins',
     resolveId(source) {
-      return source === 'fs' ? source : null;
+      return source === 'node:fs/promises' ? source : null;
     },
     load(id) {
-      if (id !== 'fs') return null;
+      if (id !== 'node:fs/promises') return null;
 
       return `
-        export default {
-          readFileSync(url) {
-            const xhr = new XMLHttpRequest();
-            xhr.open('GET', url.href, false);
-            xhr.send();
-            if (xhr.status !== 200) throw new Error('Unable to read ' + url.href + ': ' + xhr.status);
-            return xhr.responseText;
-          },
-          promises: {
-            async readFile(url) {
-              const response = await fetch(url);
-              if (!response.ok) throw new Error('Unable to read ' + url.href + ': ' + response.status);
-              return response.text();
-            },
-          },
-        };
+        export async function readFile(url) {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error('Unable to read ' + url.href + ': ' + response.status);
+          return response.text();
+        }
       `;
     },
   };

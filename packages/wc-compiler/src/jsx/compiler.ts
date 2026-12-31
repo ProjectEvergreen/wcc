@@ -1,51 +1,11 @@
-// https://nodejs.org/api/esm.html#esm_loaders
-import * as acorn from 'acorn';
 import { generate } from 'astring';
-import fs from 'fs';
-// ideally we can eventually adopt an ESM compatible version of this plugin
-// https://github.com/acornjs/acorn-jsx/issues/112
-// but it does have a default export?
-import jsx from '@projectevergreen/acorn-jsx-esm';
 import { transform } from 'sucrase';
-import * as ast from './jsx-ast-utils.js';
-import { Signal } from 'signal-polyfill';
 import { html } from 'parse5';
+import { parseModule, walkSimple } from '../ast.js';
+import { jsxParser, jsxWalker } from './parser.js';
+import * as ast from './ast-utils.js';
 import type * as E from 'estree-jsx';
 import type { DefaultTreeAdapterTypes as H } from 'parse5';
-import type { ResolveHook, LoadHook } from 'node:module';
-import type { PathOrFileDescriptor } from 'node:fs';
-import type { base as acornWalkBase } from 'acorn-walk';
-
-// expose global Signal polyfill to SSR environment
-(globalThis as typeof globalThis & { Signal: typeof Signal }).Signal = Signal;
-
-const jsxRegex = /\.(jsx)$/;
-const tsxRegex = /\.(tsx)$/;
-
-// Provide the JSX parser and walker, e.g. `getParser(new URL('./counter.tsx', import.meta.url))`.
-export function getParser(moduleURL: URL):
-  | {
-      parser: typeof acorn.Parser;
-      config: typeof acornWalkBase & { JSXElement: () => void; JSXFragment: () => void };
-    }
-  | undefined {
-  const ext = moduleURL.pathname.split('.').pop();
-  const isJSX = ext === 'jsx' || ext === 'tsx';
-
-  if (!isJSX) {
-    return;
-  }
-
-  return {
-    parser: acorn.Parser.extend(jsx()),
-    config: {
-      // https://github.com/acornjs/acorn/issues/829#issuecomment-1172586171
-      ...ast.baseWalker,
-      JSXElement: () => {},
-      JSXFragment: () => {},
-    },
-  };
-}
 
 // Read an identifier's name, e.g. the AST for `count` or the JSX tag `span` yields its name.
 function identifierName(node: E.Node | null | undefined): string | undefined {
@@ -438,7 +398,7 @@ function createJsxChildSerializer(
   // Parse this function source into an ESTree Program; parsing does not execute the body.
   // Its FunctionExpression is later emitted as `static $$wccChild(value) { ... }`, which runs
   // during normal server/browser rendering, e.g. `Posts.$$wccChild(children)`.
-  const program = ast.parseModule(`(function ${name}(value) {
+  const program = parseModule(`(function ${name}(value) {
     if (value == null || typeof value === 'boolean') return '';
     if (Array.isArray(value)) return value.map(${name}).join('');
     if (typeof value === 'object' && value[Symbol.for('${jsxMarkupSymbol}')] === true) return value.html;
@@ -686,12 +646,10 @@ function getModuleId(source: string): string {
   return hash.toString(16).padStart(16, '0').slice(0, 12);
 }
 
-// Compile a JSX/TSX module into a JavaScript AST with render statements and inferred effects.
-// e.g. JSX `<p>{count}</p>` in render() becomes an assignment to `this.innerHTML`.
-export function parseJsx(
-  moduleURL: PathOrFileDescriptor,
+/** Compile JSX or TSX source into a JavaScript AST with render statements and inferred effects. */
+export function compileJsxToAst(
+  moduleContents: string,
 ): E.Program & { start: number; end: number } {
-  const moduleContents = fs.readFileSync(moduleURL, 'utf-8');
   let helperPrefix = '$$wcc';
   // Choose generated names that cannot collide with authored source. If it contains `$$wcc`,
   // try `$$wcc_`, then `$$wcc__`, etc. E.g. an authored `$$wccChild` produces `$$wcc_Child`.
@@ -792,7 +750,7 @@ export function parseJsx(
   let componentName = '';
   let hasShadowRoot = false;
   let hasDisconnectedCallback = false;
-  const tree = ast.parseModule(result.code, acorn.Parser.extend(jsx()));
+  const tree = parseModule(result.code, jsxParser);
 
   // initial pass to get certain information before running JSX transformations (could we do this in one pass?)
   // 1. if `inferredObservability` is set
@@ -800,7 +758,7 @@ export function parseJsx(
   // 3, track observed attributes from `this` references in the template
   // 4. track if Shadow DOM is being used
   // 5. track if disconnectedCallback is already defined
-  ast.walkSimple(
+  walkSimple(
     tree,
     {
       ExportNamedDeclaration(node) {
@@ -837,7 +795,7 @@ export function parseJsx(
         if (identifierName(node.superClass) === 'HTMLElement') {
           hasShadowRoot = false;
 
-          ast.walkSimple(
+          walkSimple(
             node.body,
             {
               CallExpression(call) {
@@ -851,7 +809,7 @@ export function parseJsx(
                 }
               },
             },
-            { ...ast.baseWalker, JSXElement: () => {}, JSXFragment: () => {} },
+            jsxWalker,
           );
 
           for (const n1 of node.body.body) {
@@ -1004,12 +962,7 @@ export function parseJsx(
         }
       },
     },
-    {
-      // https://github.com/acornjs/acorn/issues/829#issuecomment-1172586171
-      ...ast.baseWalker,
-      JSXElement: () => {},
-      JSXFragment: () => {},
-    },
+    jsxWalker,
   );
 
   // Remove the compile-time flag after the walk so we don't skip the next statement.
@@ -1027,7 +980,7 @@ export function parseJsx(
     // this scans for signals usage within the template and builds up a reactive list of templates + effects
     // TODO: recursive scanning for nested components
     // https://github.com/ProjectEvergreen/wcc/issues/256
-    ast.walkSimple(
+    walkSimple(
       tree,
       {
         MethodDefinition(node) {
@@ -1188,12 +1141,7 @@ export function parseJsx(
           }
         },
       },
-      {
-        // https://github.com/acornjs/acorn/issues/829#issuecomment-1172586171
-        ...ast.baseWalker,
-        JSXElement: () => {},
-        JSXFragment: () => {},
-      },
+      jsxWalker,
     );
   }
 
@@ -1207,7 +1155,7 @@ export function parseJsx(
   // e.g. `data-wcc-ev-abc123def456-0="2"` identifies callback group 2 in return template 0.
   let eventTemplateIndex = 0;
   // apply all JSX transformations
-  ast.walkSimple(
+  walkSimple(
     tree,
     {
       ClassDeclaration(node) {
@@ -1349,11 +1297,7 @@ export function parseJsx(
         }
       },
     },
-    {
-      ...ast.baseWalker,
-      JSXElement: () => {},
-      JSXFragment: () => {},
-    },
+    jsxWalker,
   );
 
   compileJsxValueExpressions(tree, context);
@@ -1425,7 +1369,7 @@ export function parseJsx(
   const declarations: E.Statement[] = [];
   if (valueClass) {
     declarations.push(
-      ...(ast.parseModule(`
+      ...(parseModule(`
       class ${valueClass} {
         [Symbol.for('${jsxMarkupSymbol}')] = true;
         constructor(html) { this.html = html; }
@@ -1475,7 +1419,7 @@ export function parseJsx(
     // 1. setup static template functions and observed attributes that we've tracked so far to inject into the top of the class body
     // 2. append all effects to the end of the connectedCallback function
     // 3. setup cache references to all elements used in effects
-    ast.walkSimple(
+    walkSimple(
       tree,
       {
         ClassDeclaration(node) {
@@ -1516,12 +1460,7 @@ export function parseJsx(
           }
         },
       },
-      {
-        // https://github.com/acornjs/acorn/issues/829#issuecomment-1172586171
-        ...ast.baseWalker,
-        JSXElement: () => {},
-        JSXFragment: () => {},
-      },
+      jsxWalker,
     );
 
     // inject WCC's effect function
@@ -1548,48 +1487,7 @@ export function parseJsx(
   return tree;
 }
 
-// --------------
-
-export function resolve(
-  specifier: Parameters<ResolveHook>[0],
-  context: Parameters<ResolveHook>[1],
-  defaultResolve: Parameters<ResolveHook>[2],
-): ReturnType<ResolveHook> {
-  const { parentURL } = context;
-
-  if (jsxRegex.test(specifier) || tsxRegex.test(specifier)) {
-    return {
-      url: new URL(specifier, parentURL).href,
-      shortCircuit: true,
-    };
-  }
-
-  // Preserve the original hook forwarding, including its legacy third argument.
-  return (defaultResolve as (...args: unknown[]) => ReturnType<typeof defaultResolve>)(
-    specifier,
-    context,
-    defaultResolve,
-  );
-}
-
-export async function load(
-  url: Parameters<LoadHook>[0],
-  context: Parameters<LoadHook>[1],
-  defaultLoad: Parameters<LoadHook>[2],
-): Promise<Awaited<ReturnType<LoadHook>>> {
-  if (jsxRegex.test(url) || tsxRegex.test(url)) {
-    const jsFromJsx = parseJsx(new URL(url));
-
-    return {
-      format: 'module',
-      source: generate(jsFromJsx),
-      shortCircuit: true,
-    };
-  }
-
-  return (defaultLoad as (...args: unknown[]) => ReturnType<typeof defaultLoad>)(
-    url,
-    context,
-    defaultLoad,
-  );
+/** Compile JSX or TSX source into JavaScript module source. */
+export function compileJsx(source: string): string {
+  return generate(compileJsxToAst(source));
 }

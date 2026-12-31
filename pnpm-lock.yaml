@@ -184,6 +184,9 @@ settings:
 overrides:
   wc-compiler: workspace:*
 
+patchedDependencies:
+  '@greenwood/plugin-import-jsx@0.35.0-alpha.5': a89a54bbbae2256743ea718632e98784c7362bae1a88b73130735483500b6420
+
 importers:
 
   .:
@@ -227,9 +230,6 @@ importers:
       acorn:
         specifier: ^8.14.0
         version: 8.19.0
-      astring:
-        specifier: ^1.9.0
-        version: 1.9.0
       geist:
         specifier: ^1.2.0
         version: 1.9.2(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
@@ -269,7 +269,7 @@ importers:
         version: 0.35.0-alpha.5(@greenwood/cli@0.35.0-alpha.5)
       '@greenwood/plugin-import-jsx':
         specifier: ^0.35.0-alpha.5
-        version: 0.35.0-alpha.5(@greenwood/cli@0.35.0-alpha.5)
+        version: 0.35.0-alpha.5(patch_hash=a89a54bbbae2256743ea718632e98784c7362bae1a88b73130735483500b6420)(@greenwood/cli@0.35.0-alpha.5)
       '@greenwood/plugin-import-text':
         specifier: ^0.35.0-alpha.5
         version: 0.35.0-alpha.5(@greenwood/cli@0.35.0-alpha.5)
@@ -5767,7 +5767,7 @@ snapshots:
       css-tree: 3.2.1
       node-html-parser: 7.1.0
 
-  '@greenwood/plugin-import-jsx@0.35.0-alpha.5(@greenwood/cli@0.35.0-alpha.5)':
+  '@greenwood/plugin-import-jsx@0.35.0-alpha.5(patch_hash=a89a54bbbae2256743ea718632e98784c7362bae1a88b73130735483500b6420)(@greenwood/cli@0.35.0-alpha.5)':
     dependencies:
       '@greenwood/cli': 0.35.0-alpha.5
       astring: 1.9.0

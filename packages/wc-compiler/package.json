@@ -23,13 +23,13 @@
       "types": "./dist/dom-shim.d.ts",
       "default": "./dist/dom-shim.js"
     },
-    "./jsx-loader": {
-      "types": "./dist/jsx-loader.d.ts",
-      "default": "./dist/jsx-loader.js"
+    "./jsx": {
+      "types": "./dist/jsx/compiler.d.ts",
+      "default": "./dist/jsx/compiler.js"
     },
     "./jsx-runtime": {
-      "types": "./dist/jsx-runtime.d.ts",
-      "default": "./dist/jsx-runtime.js"
+      "types": "./dist/jsx/runtime.d.ts",
+      "default": "./dist/jsx/runtime.js"
     },
     "./effect": {
       "types": "./dist/effect.d.ts",

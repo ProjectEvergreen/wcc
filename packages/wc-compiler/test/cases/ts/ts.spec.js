@@ -17,11 +17,13 @@ import { renderToString } from 'wc-compiler';
 describe('Run WCC For ', function () {
   const LABEL = 'Single Custom Element using TypeScript';
   let dom;
+  let greetingSource;
 
   before(async function () {
-    const { html } = await renderToString(new URL('./src/app.ts', import.meta.url));
+    const { html, metadata } = await renderToString(new URL('./src/app.ts', import.meta.url));
 
     dom = new JSDOM(html);
+    greetingSource = metadata['wcc-greeting'].source;
   });
 
   describe(LABEL, function () {
@@ -35,6 +37,12 @@ describe('Run WCC For ', function () {
       it('should server render the expected greeting', () => {
         expect(headings.length).to.equal(1);
         expect(headings[0].textContent).to.equal('Hello TypeScript!');
+      });
+
+      it('should return JavaScript for the TypeScript dependency in metadata', () => {
+        expect(greetingSource).to.contain('class Greeting extends HTMLElement');
+        expect(greetingSource).not.to.contain('interface User');
+        expect(greetingSource).not.to.contain('const user: User');
       });
     });
   });

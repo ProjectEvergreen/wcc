@@ -12,7 +12,7 @@ function declarationPath(filename: string): string {
 }
 
 export default defineConfig({
-  entry: ['src/*.ts', '!src/*.d.ts'],
+  entry: ['src/**/*.ts', '!src/**/*.d.ts'],
   tsconfig: './tsconfig.build.json',
   outDir: 'dist',
   format: 'esm',

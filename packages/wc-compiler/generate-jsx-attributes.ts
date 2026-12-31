@@ -40,7 +40,7 @@ const provenance = (
     }),
   )
 ).join(', ');
-const output = new URL('./src/jsx-attributes.d.ts', import.meta.url);
+const output = new URL('./src/jsx/jsx-attributes.d.ts', import.meta.url);
 
 // step 2 - read HTML and SVG tag names from TypeScript's DOM declarations.
 const domPath = fileURLToPath(import.meta.resolve('typescript/lib/lib.dom.d.ts'));

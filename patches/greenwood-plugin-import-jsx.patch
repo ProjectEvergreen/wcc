@@ -1,0 +1,16 @@
+diff --git a/src/index.js b/src/index.js
+--- a/src/index.js
++++ b/src/index.js
+@@ -6,3 +6,4 @@
+ import { generate } from "astring";
+-import { parseJsx } from "wc-compiler/jsx-loader";
++import { readFile } from "node:fs/promises";
++import { compileJsxToAst } from "wc-compiler/jsx";
+ import {
+@@ -69,5 +70,3 @@
+   async serve(url) {
+-    // refactor when WCC refactors
+-    // https://github.com/ProjectEvergreen/wcc/issues/116
+-    const tree = parseJsx(url);
++    const tree = compileJsxToAst(await readFile(url, "utf8"));
+     // Development uses import maps; file URLs pin runtime imports to the plugin's compiler installation,

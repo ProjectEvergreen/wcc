@@ -1,12 +1,8 @@
 // this must come first
 import { getParse } from './dom-shim.js';
-import * as acorn from 'acorn';
-import { baseWalker, walkSimple, parseModule } from './jsx-ast-utils.js';
-import { generate } from 'astring';
+import { walkSimple, parseModule } from './ast.js';
 import { serialize } from 'parse5';
-import { getParser, parseJsx } from './jsx-loader.js';
-import { transform } from 'sucrase';
-import fs from 'fs';
+import { readFile } from 'node:fs/promises';
 import type { SsrNode, CustomElementConstructor, SsrElement } from './dom-shim.js';
 import type { DefaultTreeAdapterTypes as H } from 'parse5';
 import type * as E from 'estree-jsx';
@@ -53,23 +49,26 @@ function definitionTagName(
   return undefined;
 }
 
-function transformModule(moduleURL: URL, moduleContents: string): string {
+async function transformModule(moduleURL: URL, moduleContents: string): Promise<string> {
   const extension = moduleURL.pathname.split('.').pop();
 
-  // `.js`, `.mjs`, and `.cjs` modules do not need to be transformed by Sucrase,
-  // and in fact doing so can break valid JavaScript syntax.
-  // https://github.com/ProjectEvergreen/wcc/issues/284
-  // Note: this introduces a dis-connect between what WCC can parse vs what it can execute
-  // https://github.com/ProjectEvergreen/wcc/discussions/226
-  if (!['jsx', 'ts', 'tsx'].includes(extension ?? '')) {
-    return moduleContents;
+  if (extension === 'jsx' || extension === 'tsx') {
+    const { compileJsx } = await import('./jsx/compiler.js');
+    // Install Signals in the SSR context before importing the component.
+    const globals = globalThis as typeof globalThis & {
+      Signal?: typeof import('signal-polyfill').Signal;
+    };
+    globals.Signal ??= (await import('signal-polyfill')).Signal;
+    return compileJsx(moduleContents);
   }
 
-  return transform(moduleContents, {
-    transforms: ['typescript', 'jsx'],
-    jsxRuntime: 'automatic',
-    production: true,
-  }).code;
+  if (extension === 'ts') {
+    const { transform } = await import('sucrase');
+    return transform(moduleContents, { transforms: ['typescript'] }).code;
+  }
+
+  // Passing executable JavaScript through Sucrase can break valid syntax (#284).
+  return moduleContents;
 }
 
 function isCustomElementDefinitionNode(
@@ -97,12 +96,7 @@ async function renderComponentRoots<T extends SsrNode>(
 
       if (definitions[tagName]) {
         const { moduleURL } = definitions[tagName];
-        const elementInstance = await initializeCustomElement(
-          moduleURL,
-          tagName,
-          node,
-          definitions,
-        );
+        const elementInstance = await initializeCustomElement(moduleURL, tagName, node);
 
         if (elementInstance) {
           const hasShadow = elementInstance.shadowRoot;
@@ -145,104 +139,95 @@ async function renderComponentRoots<T extends SsrNode>(
   return tree;
 }
 
-function registerDependencies(moduleURL: URL, definitions: Definitions, depth = 0): void {
-  const moduleContents = fs.readFileSync(moduleURL, 'utf-8');
-  const moduleCode = transformModule(moduleURL, moduleContents);
-  const nextDepth = (depth += 1);
-  const customParser = getParser(moduleURL);
-  const parser = customParser ? customParser.parser : acorn.Parser;
-  const config = customParser
-    ? customParser.config
-    : {
-        ...baseWalker,
-      };
+type ModuleDependency = URL | { tagName: string; instanceName: string };
+type ModuleAnalysis = {
+  moduleURL: URL;
+  source: string;
+  tagName: string | undefined;
+  dependencies: ModuleDependency[];
+};
+type ModuleCache = Map<string, ModuleAnalysis>;
 
-  walkSimple(
-    parseModule(moduleCode, parser),
-    {
-      ImportDeclaration(node) {
-        const specifier = node.source.value;
+/**
+ * Read and transform a module into JavaScript, then discover its imports
+ * and custom element definitions in source order.
+ *
+ * Cache only the analysis for this render. Registration still follows each
+ * import path because entry point detection depends on the module's depth.
+ */
+async function analyzeModule(moduleURL: URL, modules: ModuleCache): Promise<ModuleAnalysis> {
+  const cached = modules.get(moduleURL.href);
+  if (cached) return cached;
 
-        if (typeof specifier === 'string') {
-          const isBareSpecifier = specifier.indexOf('.') !== 0 && specifier.indexOf('/') !== 0;
-          const extension = typeof specifier === 'string' ? specifier.split('.').pop() : '';
-
-          // would like to decouple .jsx from the core, ideally
-          // https://github.com/ProjectEvergreen/wcc/issues/122
-          if (!isBareSpecifier && ['js', 'jsx', 'ts', 'tsx'].includes(extension ?? '')) {
-            const dependencyModuleURL = new URL(specifier, moduleURL);
-
-            registerDependencies(dependencyModuleURL, definitions, nextDepth);
-          }
-        }
-      },
-      ExpressionStatement(node) {
-        if (isCustomElementDefinitionNode(node)) {
-          const { arguments: args } = node.expression;
-          const tagName = definitionTagName(args[0]);
-          const component = args[1];
-          if (!tagName || component?.type !== 'Identifier') return;
-          const tree = parseJsx(moduleURL);
-          const isEntry = nextDepth - 1 === 1;
-
-          definitions[tagName] = {
-            instanceName: component.name,
-            moduleURL,
-            source: generate(tree),
-            url: moduleURL,
-            isEntry,
-          };
-        }
-      },
-    },
-    config,
-  );
-}
-
-async function getTagName(moduleURL: URL): Promise<string | undefined> {
-  const moduleContents = await fs.promises.readFile(moduleURL, 'utf-8');
-  const moduleCode = transformModule(moduleURL, moduleContents);
-  const customParser = getParser(moduleURL);
-  const parser = customParser ? customParser.parser : acorn.Parser;
-  const config = customParser
-    ? customParser.config
-    : {
-        ...baseWalker,
-      };
+  const moduleContents = await readFile(moduleURL, 'utf-8');
+  const source = await transformModule(moduleURL, moduleContents);
+  const dependencies: ModuleDependency[] = [];
   let tagName: string | undefined;
 
-  walkSimple(
-    parseModule(moduleCode, parser),
-    {
-      ExpressionStatement(node) {
-        if (isCustomElementDefinitionNode(node)) {
-          const argument = node.expression.arguments[0];
-          tagName =
-            argument?.type === 'Literal' && typeof argument.value === 'string'
-              ? argument.value
-              : undefined;
-        }
-      },
-    },
-    config,
-  );
+  // Acorn walks synchronously. Collect imports and definitions in encounter order
+  // so we can await each imported module before registering later definitions.
+  walkSimple(parseModule(source), {
+    ImportDeclaration(node) {
+      const specifier = node.source.value;
+      if (typeof specifier !== 'string' || !/^[./]/.test(specifier)) return;
 
-  return tagName;
+      if (/\.(?:js|jsx|ts|tsx)$/.test(specifier)) {
+        dependencies.push(new URL(specifier, moduleURL));
+      }
+    },
+    ExpressionStatement(node) {
+      if (!isCustomElementDefinitionNode(node)) return;
+      const [tag, component] = node.expression.arguments;
+      tagName = tag?.type === 'Literal' && typeof tag.value === 'string' ? tag.value : undefined;
+      const name = definitionTagName(tag);
+      if (name && component?.type === 'Identifier') {
+        dependencies.push({ tagName: name, instanceName: component.name });
+      }
+    },
+  });
+
+  const analysis = { moduleURL, source, tagName, dependencies };
+  modules.set(moduleURL.href, analysis);
+  return analysis;
+}
+
+/**
+ * Recursively analyze imported modules and register custom element definitions in the order they were discovered.
+ */
+async function registerDependencies(
+  module: ModuleAnalysis,
+  definitions: Definitions,
+  depth: number,
+  modules: ModuleCache,
+  ancestors = new Set<string>(),
+): Promise<void> {
+  const { moduleURL, source, dependencies } = module;
+  ancestors.add(moduleURL.href);
+  for (const dependency of dependencies) {
+    if (dependency instanceof URL) {
+      // Stop circular imports without skipping a shared dependency on a different path.
+      if (ancestors.has(dependency.href)) continue;
+      const child = await analyzeModule(dependency, modules);
+      await registerDependencies(child, definitions, depth + 1, modules, ancestors);
+    } else {
+      definitions[dependency.tagName] = {
+        instanceName: dependency.instanceName,
+        moduleURL,
+        source,
+        url: moduleURL,
+        isEntry: depth === 1,
+      };
+    }
+  }
+  ancestors.delete(moduleURL.href);
 }
 
 async function initializeCustomElement(
   elementURL: URL,
   tagName?: string,
   node: Partial<SsrNode> = {},
-  definitions: Definitions = {},
-  isEntry?: boolean,
   props: unknown = {},
 ): Promise<SsrElement | undefined> {
-  if (!tagName) {
-    const depth = isEntry ? 1 : 0;
-    registerDependencies(elementURL, definitions, depth);
-  }
-
   const registry = customElements as unknown as {
     get(name?: string): CustomElementConstructor | undefined;
   };
@@ -275,16 +260,11 @@ async function renderToString(
   props: unknown = {},
 ): Promise<RenderResult> {
   const definitions: Definitions = {};
-  const elementTagName = wrappingEntryTag ? await getTagName(elementURL) : undefined;
-  const isEntry = !!elementTagName;
-  const elementInstance = await initializeCustomElement(
-    elementURL,
-    undefined,
-    undefined,
-    definitions,
-    isEntry,
-    props,
-  );
+  const modules: ModuleCache = new Map();
+  const entry = await analyzeModule(elementURL, modules);
+  const elementTagName = wrappingEntryTag ? entry.tagName : undefined;
+  await registerDependencies(entry, definitions, elementTagName ? 1 : 0, modules);
+  const elementInstance = await initializeCustomElement(elementURL, undefined, undefined, props);
 
   let html;
 
@@ -323,9 +303,11 @@ async function renderToString(
 
 async function renderFromHTML(html: string, elements: URL[] = []): Promise<HtmlRenderResult> {
   const definitions: Definitions = {};
+  const modules: ModuleCache = new Map();
 
   for (const url of elements) {
-    registerDependencies(url, definitions, 1);
+    const entry = await analyzeModule(url, modules);
+    await registerDependencies(entry, definitions, 1, modules);
   }
 
   const elementTree = getParse(html)(html);
