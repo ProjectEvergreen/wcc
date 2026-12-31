@@ -233,9 +233,6 @@ importers:
       '@jridgewell/trace-mapping':
         specifier: ^0.3.31
         version: 0.3.31
-      acorn:
-        specifier: ^8.14.0
-        version: 8.19.0
       geist:
         specifier: ^1.2.0
         version: 1.9.2(next@16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))
