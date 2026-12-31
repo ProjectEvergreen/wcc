@@ -103,13 +103,45 @@ You can also manually set the `innerHTML` of a Shadow Root if you don't want to 
 
 <!-- prettier-ignore-end -->
 
-> _**Note**: **WCC** will wrap, or not wrap, your entry point's HTML in a custom element tag if you do or do not, respectively, include a `customElements.define` in your entry point. **WCC** will use the tag name you define as the custom element tag name in the generated HTML._
->
-> You can opt-out of this by passing `false` as the second parameter to `renderToString`.
->
-> ```js
-> const { html } = await renderToString(new URL('...'), false);
-> ```
+#### Wrapping the Root Component
+
+By default, WCC wraps the rendered HTML in the tag registered to the default export. In the examples above, `Home` has no registered tag, so WCC returns its contents without a wrapper.
+
+Suppose _header.js_ exports `Header` as its default and registers both `Header` and `Navigation`. WCC uses `<wcc-header>` as the wrapper regardless of registration order. If the module registers only `Navigation`, WCC renders `Header` without a wrapper.
+
+To omit the outer tag for a registered component, pass `false` as the second argument (`wrappingEntryTag`).
+
+```js
+import { renderToString } from 'wc-compiler';
+
+const headerURL = new URL('./src/components/header.js', import.meta.url);
+const wrapped = await renderToString(headerURL);
+const unwrapped = await renderToString(headerURL, false);
+```
+
+_wrapped.html_
+
+```html
+<wcc-header>
+  <header>
+    <wcc-navigation>
+      <nav>Home</nav>
+    </wcc-navigation>
+  </header>
+</wcc-header>
+```
+
+_unwrapped.html_
+
+```html
+<header>
+  <wcc-navigation>
+    <nav>Home</nav>
+  </wcc-navigation>
+</header>
+```
+
+Only the outer `<wcc-header>` tag changes. Both calls preserve the nested `<wcc-navigation>` element and return the same [metadata](#metadata).
 
 ### renderFromHTML
 
@@ -146,11 +178,19 @@ For each custom element, **WCC** imports its module and looks up the tag name in
 
 <!-- prettier-ignore-end -->
 
-Pass only the URLs for `Header` and `Footer` in the array. If `Header` imports a navigation component, you can omit the navigation module from the array.
+If `Header` imports `Navigation`, you can omit the navigation module from the array. Supplying the header and navigation URLs in either order makes both components [entry points](#entry-points).
 
 ## Metadata
 
-`renderToString()` and `renderFromHTML()` return a `metadata` object alongside the rendered HTML. Each key is a custom element tag name.
+`renderToString()` and `renderFromHTML()` return a `metadata` object alongside the rendered HTML. Each key is the tag name of a custom element definition WCC discovered.
+
+### Entry Points
+
+Use `isEntry` to identify which modules to load in the browser. WCC sets the flag for each definition based on how you render the HTML.
+
+- **`renderToString()` with a registered root** marks only the tag registered to the default export as `isEntry: true`, even when wrapping is disabled.
+- **`renderToString()` with an unregistered root** treats the root as a layout. The layout has no metadata key of its own. Only definitions in modules it imports directly have `isEntry: true`.
+- **`renderFromHTML()`** marks every definition in the modules you explicitly supply as `isEntry: true`, even if the HTML uses only one of their tags. Definitions discovered only through imports have `isEntry: false`.
 
 Suppose _index.js_ is a [layout component](/examples/#static-sites-ssg) that renders the following HTML without defining a tag of its own.
 
@@ -187,7 +227,27 @@ console.log(header.moduleURL); // URL of the module that defines the header
 console.log(header.source); // JavaScript for the entire module
 ```
 
-> WCC currently determines `isEntry` per module. If you define `<wcc-navigation>` in the same file as `<wcc-header>`, WCC marks both as `isEntry: true` even though only the header is an entry point. This is a [known issue](https://github.com/ProjectEvergreen/wcc/issues/117).
+### Avoiding Duplicate Script Tags
+
+Several tags can share a single module. For example, if _toolbar.js_ registers both `<wcc-toolbar>` and `<wcc-search>`, supplying its URL to `renderFromHTML()` makes both tags entry points. If you generate script tags from the metadata, use a `Set` of `moduleURL.href` strings to avoid including the same script twice.
+
+```js
+import { renderFromHTML } from 'wc-compiler';
+
+const toolbarURL = new URL('./src/components/toolbar.js', import.meta.url);
+const { metadata } = await renderFromHTML('<wcc-search></wcc-search>', [toolbarURL]);
+
+const entryURLs = new Set();
+for (const { isEntry, moduleURL } of Object.values(metadata)) {
+  if (isEntry) entryURLs.add(moduleURL.href);
+}
+
+console.log(metadata['wcc-toolbar'].isEntry); // true
+console.log(metadata['wcc-search'].isEntry); // true
+console.log(entryURLs.size); // 1
+```
+
+### Module Source
 
 `metadata[tagName].source` contains the JavaScript for the entire module that defines the element.
 
