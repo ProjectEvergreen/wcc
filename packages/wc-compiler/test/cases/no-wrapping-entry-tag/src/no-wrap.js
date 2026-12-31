@@ -1,27 +1,14 @@
 class Navigation extends HTMLElement {
   connectedCallback() {
-    this.innerHTML = `
-      <nav>
-        <ul>
-          <li><a href="/">Home</a></li>
-          <li><a href="/about">About</a></li>
-          <li><a href="/artists">Artists</a></li>
-        <ul>
-      </nav>
-    `;
+    this.innerHTML = '<nav>Home</nav>';
   }
 }
 
-customElements.define('wcc-navigation', Navigation);
-
-class Header extends HTMLElement {
+export default class Header extends HTMLElement {
   connectedCallback() {
-    this.innerHTML = `
-      <header class="header">>
-        <h4>My Personal Blog</h4>
-      </header>
-    `;
+    this.innerHTML = '<header><wcc-nested-nav></wcc-nested-nav></header>';
   }
 }
 
-export default Header;
+customElements.define('wcc-nested-nav', Navigation);
+customElements.define('wcc-outer-header', Header);

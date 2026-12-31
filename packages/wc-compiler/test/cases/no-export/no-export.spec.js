@@ -36,8 +36,17 @@ describe('Run WCC For ', function () {
         expect(rawHtml).to.equal(undefined);
       });
 
-      it('should have one definition', function () {
-        expect(Object.keys(meta).length).to.equal(1);
+      it('should keep the definition without selecting it as the root', function () {
+        expect(meta['app-no-export-example'].isEntry).to.equal(false);
+      });
+
+      it('should not render a registered custom element with only a named export', async () => {
+        const { html, metadata } = await renderToString(
+          new URL('./src/header.js', import.meta.url),
+        );
+
+        expect(html).to.equal(undefined);
+        expect(metadata['app-no-export-header'].isEntry).to.equal(false);
       });
     });
 
@@ -55,7 +64,7 @@ describe('Run WCC For ', function () {
 
         expect(first.html.replace(/>\s+</g, '><')).to.equal(expected.repeat(2));
         expect(second.html).to.equal(first.html);
-        expect(first.metadata).to.have.property('app-no-export-header');
+        expect(first.metadata['app-no-export-header'].isEntry).to.equal(true);
       });
 
       it('should render a registered element with no exports', async function () {
@@ -65,7 +74,7 @@ describe('Run WCC For ', function () {
         );
 
         expect(html).to.include('<footer>This is the footer component.</footer>');
-        expect(metadata).to.have.property('app-no-export-footer');
+        expect(metadata['app-no-export-footer'].isEntry).to.equal(true);
       });
     });
   });

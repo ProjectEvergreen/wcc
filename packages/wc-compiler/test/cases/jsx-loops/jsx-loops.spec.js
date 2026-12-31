@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import fs from 'node:fs';
-import { renderFromHTML } from 'wc-compiler';
+import { renderFromHTML, renderToString } from 'wc-compiler';
 
 function normalize(source) {
   return source.replace(/ /g, '').replace(/\n/g, '');
@@ -56,6 +56,16 @@ describe('JSX loops compiler output', () => {
     expectOutput(source, 'multiple/first');
     expectOutput(source, 'multiple/second');
     expect(source.match(/static \$\$wccChild\(value\)/g)).to.have.length(2);
+  });
+
+  it('wraps the default JSX component even when another registration follows it', async () => {
+    const { html, metadata } = await renderToString(
+      new URL('./src/multiple-components.jsx', import.meta.url),
+    );
+
+    expect(normalize(html)).to.equal('<wcc-loop-first><ul><li>first</li></ul></wcc-loop-first>');
+    expect(metadata['wcc-loop-first'].isEntry).to.equal(true);
+    expect(metadata['wcc-loop-second'].isEntry).to.equal(false);
   });
 
   it('emits class-scoped callbacks inside direct mapped handlers', () => {

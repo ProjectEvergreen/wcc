@@ -39,6 +39,25 @@ describe('Run WCC For ', function () {
       it('should not have any definition', function () {
         expect(Object.keys(meta).length).to.equal(0);
       });
+
+      it('renders an unregistered default export without returning a metadata key', async () => {
+        const { html, metadata } = await renderToString(
+          new URL('./src/footer.js', import.meta.url),
+        );
+
+        expect(html).to.include('<footer>This is the footer component.</footer>');
+        expect(metadata).to.deep.equal({});
+      });
+
+      it('does not wrap a root whose define call never ran', async () => {
+        const { html, metadata } = await renderToString(
+          new URL('./src/header.js', import.meta.url),
+        );
+
+        expect(html).to.include('<header>This is the header component.</header>');
+        expect(html).not.to.include('<app-no-define-header>');
+        expect(metadata['app-no-define-header'].isEntry).to.equal(false);
+      });
     });
 
     describe('renderFromHTML', () => {

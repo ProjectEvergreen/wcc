@@ -27,6 +27,17 @@ describe('Run WCC For ', function () {
   });
 
   describe(LABEL, function () {
+    it('should call connectedCallback once when rendering the shadow DOM root', async function () {
+      let connections = 0;
+      await renderToString(new URL('./src/footer.js', import.meta.url), true, {
+        onConnect() {
+          connections++;
+        },
+      });
+
+      expect(connections).to.equal(1);
+    });
+
     it('should NOT have a <head> tag in the content of the page', function () {
       expect(rawHtml.indexOf('<head>') >= 0).to.equal(false);
     });

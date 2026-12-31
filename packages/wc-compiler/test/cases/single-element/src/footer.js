@@ -30,8 +30,9 @@ template.innerHTML = `
 `;
 
 class Footer extends HTMLElement {
-  constructor() {
+  constructor({ onConnect } = {}) {
     super();
+    this.onConnect = onConnect;
 
     if (this.shadowRoot) {
       console.debug('Footer => shadowRoot detected!');
@@ -39,6 +40,8 @@ class Footer extends HTMLElement {
   }
 
   connectedCallback() {
+    this.onConnect?.();
+
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
       this.shadowRoot.appendChild(template.content.cloneNode(true));

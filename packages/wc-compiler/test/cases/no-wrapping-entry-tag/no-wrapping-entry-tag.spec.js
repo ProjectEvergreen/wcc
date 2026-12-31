@@ -1,35 +1,21 @@
-/*
- * Use Case
- * Run wcc against bundled custom elements with no wrapping enabled.
- *
- * User Result
- * Should return the expected HTML with no top level wrapping tag.
- *
- * User Workspace
- * src/
- *   pages/
- *     no-wrap.js
- */
-
 import { expect } from 'chai';
-import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
-describe('Run WCC For ', function () {
-  const LABEL = 'Bundled Components w/ No Wrapping Entry TAag';
-  let dom;
+describe('renderToString wrappingEntryTag', () => {
+  const headerURL = new URL('./src/no-wrap.js', import.meta.url);
+  const contents = '<header><wcc-nested-nav><nav>Home</nav></wcc-nested-nav></header>';
 
-  before(async function () {
-    const { html } = await renderToString(new URL('./src/no-wrap.js', import.meta.url), false);
+  it('should wrap the registered root by default', async () => {
+    const { html } = await renderToString(headerURL);
 
-    dom = new JSDOM(html);
+    expect(html.replace(/>\s+</g, '><').trim()).to.equal(
+      `<wcc-outer-header>${contents}</wcc-outer-header>`,
+    );
   });
 
-  describe(LABEL, function () {
-    describe('no top level wrapping by <wcc-navigation>', function () {
-      it('should have a <footer> tag within the <template> shadowroot', function () {
-        expect(dom.window.document.querySelectorAll('wcc-navigation').length).to.equal(0);
-      });
-    });
+  it('should omit only the outer tag when wrapping is disabled', async () => {
+    const { html } = await renderToString(headerURL, false);
+
+    expect(html).to.equal(contents);
   });
 });
