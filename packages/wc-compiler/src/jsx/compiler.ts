@@ -57,11 +57,8 @@ function getSignalName(
 // Track component properties, e.g. `this.count = 0`, `const count = this.count`, or `const { count } = this`.
 // TODO: track branch-local aliases and conditional initialization with scope-aware control-flow analysis.
 // https://github.com/ProjectEvergreen/wcc/issues/311
-function findThisReferences(
-  context: 'render' | 'constructor',
-  statement: E.Statement,
-): Array<string | E.VariableDeclarator> {
-  const references: Array<string | E.VariableDeclarator> = [];
+function findThisReferences(context: 'render' | 'constructor', statement: E.Statement): string[] {
+  const references: string[] = [];
 
   if (context === 'constructor' && statement.type === 'ExpressionStatement') {
     const expression = statement.expression;
@@ -91,9 +88,6 @@ function findThisReferences(
             if (name) references.push(name);
           }
         }
-      } else {
-        // Keep derived declarations for the later signal-analysis pass.
-        references.push(declaration);
       }
     }
   }
@@ -646,56 +640,23 @@ function getModuleId(source: string): string {
   return hash.toString(16).padStart(16, '0').slice(0, 12);
 }
 
-/** Compile JSX or TSX source into a JavaScript AST with render statements and inferred effects. */
-export function compileJsxToAst(
+// JSX is compiled before the module runs. Bind generated references to the class
+// that owns each render method, independently of how the module exports it.
+function analyzeComponent(
+  component: E.ClassDeclaration,
   moduleContents: string,
-): E.Program & { start: number; end: number } {
-  let helperPrefix = '$$wcc';
-  // Choose generated names that cannot collide with authored source. If it contains `$$wcc`,
-  // try `$$wcc_`, then `$$wcc__`, etc. E.g. an authored `$$wccChild` produces `$$wcc_Child`.
-  while (moduleContents.includes(helperPrefix)) helperPrefix += '_';
-
-  // Share generated names and pending AST rewrites across this module's JSX transformations.
-  // `childNormalizerCalls` collects calls like `$$wccChild(title)` for later class qualification;
-  // `needsMarkupWrapper` records JSX saved as a value, e.g. `const item = <li>{title}</li>`.
-  const context: JsxCompilationContext = {
-    markupFunctionName: `${helperPrefix}Markup`,
-    childNormalizerName: `${helperPrefix}Child`,
-    moduleContents,
-    needsMarkupWrapper: false,
-    childNormalizerCalls: [],
-    moduleEscapeHelperName: `${helperPrefix}EscapeHtml`,
-    needsModuleEscapeHelper: false,
-  };
-  const result = transform(moduleContents, {
-    transforms: ['typescript', 'jsx'],
-    jsxRuntime: 'preserve',
-  });
-  const hasOwnObservedAttributes = undefined;
-  let inferredObservability = false;
-  let observabilityFlag: E.ExportNamedDeclaration | undefined;
-  // TODO: "merge" observedAttributes tracking with constructor tracking
-  let observedAttributes: Array<string | E.VariableDeclarator> = [];
-  const constructorMembersSignals = new Map<string, { isState: boolean; isComputed: boolean }>();
-  const reactiveElements: ast.ReactiveElement[] = [];
-  const moduleId = getModuleId(moduleContents);
-  let targetPrefix = `data-wcc-target-${moduleId}-`;
-  while (moduleContents.includes(targetPrefix)) targetPrefix += 'x-';
-  let targetIndex = 0;
-  const reactiveTarget = (
+  helperPrefix: string,
+  inferredObservability: boolean,
+  reactiveTarget: (
     element: E.JSXElement,
     selector: string,
     stableTargets: boolean,
-  ): Pick<ast.ReactiveElement, 'selector' | 'marker'> => {
-    if (!stableTargets) return { selector };
-    const marker = `${targetPrefix}${targetIndex++}`;
-    element.openingElement.attributes.push({
-      type: 'JSXAttribute',
-      name: { type: 'JSXIdentifier', name: marker },
-      value: null,
-    });
-    return { selector: `[${marker}]`, marker };
-  };
+  ) => Pick<ast.ReactiveElement, 'selector' | 'marker'>,
+) {
+  // TODO: "merge" observedAttributes tracking with constructor tracking
+  const observedAttributes: string[] = [];
+  const constructorMembersSignals = new Map<string, { isState: boolean; isComputed: boolean }>();
+  const reactiveElements: ast.ReactiveElement[] = [];
   // Effects run outside render(), so aliases must resolve back to their class members.
   // e.g. `const count = this.#count; <span>{count.get()}</span>` needs `this.#count.get()` in its effect.
   const signalAliases = new Map<string, E.Expression>();
@@ -747,178 +708,117 @@ export function compileJsxToAst(
     };
   };
   let hasSignalReads = false;
-  let componentName = '';
   let hasShadowRoot = false;
   let hasDisconnectedCallback = false;
-  const tree = parseModule(result.code, jsxParser);
 
-  // initial pass to get certain information before running JSX transformations (could we do this in one pass?)
-  // 1. if `inferredObservability` is set
-  // 2. get the name of the component class for `static` references
-  // 3, track observed attributes from `this` references in the template
-  // 4. track if Shadow DOM is being used
-  // 5. track if disconnectedCallback is already defined
   walkSimple(
-    tree,
+    component.body,
     {
-      ExportNamedDeclaration(node) {
-        const { declaration } = node;
-
+      CallExpression(call) {
         if (
-          declaration?.type === 'VariableDeclaration' &&
-          declaration.kind === 'const' &&
-          declaration.declarations.length === 1 &&
-          identifierName(declaration.declarations[0].id) === 'inferredObservability'
+          call.callee.type === 'MemberExpression' &&
+          !call.callee.computed &&
+          call.callee.object.type === 'ThisExpression' &&
+          identifierName(call.callee.property) === 'attachShadow'
         ) {
-          const { init } = declaration.declarations[0];
-          if (init?.type === 'Literal') {
-            inferredObservability = Boolean(init.value);
-            if (typeof init.value === 'boolean') observabilityFlag = node;
-          }
-        }
-      },
-      ExportDefaultDeclaration(node) {
-        const { declaration } = node;
-
-        if (
-          declaration &&
-          declaration.type === 'ClassDeclaration' &&
-          declaration.id &&
-          declaration.id.name
-        ) {
-          componentName = declaration.id.name;
-        } else if (declaration.type === 'Identifier') {
-          componentName = declaration.name;
-        }
-      },
-      ClassDeclaration(node) {
-        if (identifierName(node.superClass) === 'HTMLElement') {
-          hasShadowRoot = false;
-
-          walkSimple(
-            node.body,
-            {
-              CallExpression(call) {
-                if (
-                  call.callee.type === 'MemberExpression' &&
-                  !call.callee.computed &&
-                  call.callee.object.type === 'ThisExpression' &&
-                  identifierName(call.callee.property) === 'attachShadow'
-                ) {
-                  hasShadowRoot = true;
-                }
-              },
-            },
-            jsxWalker,
-          );
-
-          for (const n1 of node.body.body) {
-            if (n1.type === 'MethodDefinition') {
-              const nodeName = identifierName(n1.key);
-              if (nodeName === 'render') {
-                // Direct reads such as `<p>{this.count.get()}</p>` need effects even without
-                // a declaration such as `const count = this.count` to trigger alias tracking.
-                const findSignalReads = (value: unknown): void => {
-                  if (!value || typeof value !== 'object') return;
-                  const expression = value as E.Node;
-                  if (isSignalRead(expression)) {
-                    hasSignalReads = true;
-                    // `<span>{this.count.get()}</span>` has no render-local declaration.
-                    // Observe its public State field just like `const { count } = this`.
-                    const object = expression.callee.object;
-                    if (
-                      object.type === 'MemberExpression' &&
-                      object.object.type === 'ThisExpression'
-                    ) {
-                      const name = identifierName(object.property);
-                      if (name) observedAttributes.push(name);
-                    }
-                  }
-                  for (const child of Object.values(value)) {
-                    // JSX nodes are skipped by the general analysis walker, so inspect their expression
-                    // containers here too, e.g. the read inside `<p title={this.#count.get()}>`.
-                    if (Array.isArray(child)) child.forEach(findSignalReads);
-                    else findSignalReads(child);
-                  }
-                };
-                findSignalReads(n1.value.body);
-                const captures = new Map<E.Statement, E.Statement[]>();
-                for (const n2 in n1.value.body.body) {
-                  const n = n1.value.body.body[n2];
-
-                  if (n.type === 'VariableDeclaration') {
-                    // Save public and private aliases for effect generation. Plain derived values
-                    // such as `const label = predicate ? 'met' : 'unmet'` stay in render().
-                    for (const { id, init } of n.declarations) {
-                      if (
-                        id.type === 'Identifier' &&
-                        init?.type === 'MemberExpression' &&
-                        init.object.type === 'ThisExpression'
-                      ) {
-                        signalAliases.set(id.name, init);
-                      } else if (id.type === 'ObjectPattern' && init?.type === 'ThisExpression') {
-                        // `const { count: total } = this; <p>{total.get()}</p>` must emit
-                        // `this.count.get()` in effects, never `this.total.get()`.
-                        for (const property of id.properties) {
-                          if (
-                            property.type === 'Property' &&
-                            property.value.type === 'AssignmentPattern' &&
-                            property.value.left.type === 'Identifier'
-                          ) {
-                            // `const { count: total = fallback } = this` evaluates the default
-                            // once in render scope, and only for undefined (never null).
-                            // Keep the declaration, then emit `this.$$wccAlias0 = total;`.
-                            // Effects read `this.$$wccAlias0.get()`, preserving the selected
-                            // signal without re-running `fallback` (which may be a local or a call).
-                            const reference = ast.createMemberExpression(
-                              { type: 'ThisExpression' },
-                              `${helperPrefix}Alias${aliasIndex++}`,
-                            );
-                            signalAliases.set(property.value.left.name, reference);
-                            const assignments = captures.get(n) ?? [];
-                            assignments.push({
-                              type: 'ExpressionStatement',
-                              expression: {
-                                type: 'AssignmentExpression',
-                                operator: '=',
-                                left: reference,
-                                right: property.value.left,
-                              },
-                            });
-                            captures.set(n, assignments);
-                          } else if (
-                            property.type === 'Property' &&
-                            property.value.type === 'Identifier'
-                          ) {
-                            signalAliases.set(property.value.name, {
-                              type: 'MemberExpression',
-                              object: init,
-                              property: property.key,
-                              computed: property.computed,
-                              optional: false,
-                            } as E.MemberExpression);
-                          }
-                        }
-                      }
-                    }
-                    observedAttributes = [
-                      ...observedAttributes,
-                      ...findThisReferences('render', n),
-                    ];
-                  }
-                }
-                // `const { count: total = getFallback() } = this;` must execute before
-                // `this.$$wccAlias0 = total;`, so capture after its declaration, not before render().
-                n1.value.body.body = n1.value.body.body.flatMap((statement) => [
-                  statement,
-                  ...(captures.get(statement) ?? []),
-                ]);
-              }
-            }
-          }
+          hasShadowRoot = true;
         }
       },
       MethodDefinition(node) {
+        if (identifierName(node.key) === 'render') {
+          // Direct reads such as `<p>{this.count.get()}</p>` need effects even without
+          // a declaration such as `const count = this.count` to trigger alias tracking.
+          const findSignalReads = (value: unknown): void => {
+            if (!value || typeof value !== 'object') return;
+            const expression = value as E.Node;
+            if (isSignalRead(expression)) {
+              hasSignalReads = true;
+              // `<span>{this.count.get()}</span>` has no render-local declaration.
+              // Observe its public State field just like `const { count } = this`.
+              const object = expression.callee.object;
+              if (object.type === 'MemberExpression' && object.object.type === 'ThisExpression') {
+                const name = identifierName(object.property);
+                if (name) observedAttributes.push(name);
+              }
+            }
+            for (const child of Object.values(value)) {
+              // JSX nodes are skipped by the general analysis walker, so inspect their expression
+              // containers here too, e.g. the read inside `<p title={this.#count.get()}>`.
+              if (Array.isArray(child)) child.forEach(findSignalReads);
+              else findSignalReads(child);
+            }
+          };
+          findSignalReads(node.value.body);
+          const captures = new Map<E.Statement, E.Statement[]>();
+          for (const n of node.value.body.body) {
+            if (n.type === 'VariableDeclaration') {
+              // Save public and private aliases for effect generation. Plain derived values
+              // such as `const label = predicate ? 'met' : 'unmet'` stay in render().
+              for (const { id, init } of n.declarations) {
+                if (
+                  id.type === 'Identifier' &&
+                  init?.type === 'MemberExpression' &&
+                  init.object.type === 'ThisExpression'
+                ) {
+                  signalAliases.set(id.name, init);
+                } else if (id.type === 'ObjectPattern' && init?.type === 'ThisExpression') {
+                  // `const { count: total } = this; <p>{total.get()}</p>` must emit
+                  // `this.count.get()` in effects, never `this.total.get()`.
+                  for (const property of id.properties) {
+                    if (
+                      property.type === 'Property' &&
+                      property.value.type === 'AssignmentPattern' &&
+                      property.value.left.type === 'Identifier'
+                    ) {
+                      // `const { count: total = fallback } = this` evaluates the default
+                      // once in render scope, and only for undefined (never null).
+                      // Keep the declaration, then emit `this.$$wccAlias0 = total;`.
+                      // Effects read `this.$$wccAlias0.get()`, preserving the selected
+                      // signal without re-running `fallback` (which may be a local or a call).
+                      const reference = ast.createMemberExpression(
+                        { type: 'ThisExpression' },
+                        `${helperPrefix}Alias${aliasIndex++}`,
+                      );
+                      signalAliases.set(property.value.left.name, reference);
+                      const assignments = captures.get(n) ?? [];
+                      assignments.push({
+                        type: 'ExpressionStatement',
+                        expression: {
+                          type: 'AssignmentExpression',
+                          operator: '=',
+                          left: reference,
+                          right: property.value.left,
+                        },
+                      });
+                      captures.set(n, assignments);
+                    } else if (
+                      property.type === 'Property' &&
+                      property.value.type === 'Identifier'
+                    ) {
+                      signalAliases.set(property.value.name, {
+                        type: 'MemberExpression',
+                        object: init,
+                        property: property.key,
+                        computed: property.computed,
+                        optional: false,
+                      } as E.MemberExpression);
+                    }
+                  }
+                }
+              }
+              observedAttributes.push(...findThisReferences('render', n));
+            }
+          }
+          // `const { count: total = getFallback() } = this;` must execute before
+          // `this.$$wccAlias0 = total;`, so capture after its declaration, not before render().
+          if (inferredObservability && hasSignalReads && captures.size) {
+            node.value.body.body = node.value.body.body.flatMap((statement) => [
+              statement,
+              ...(captures.get(statement) ?? []),
+            ]);
+          }
+        }
+
         if (node.kind === 'method' && identifierName(node.key) === 'disconnectedCallback') {
           hasDisconnectedCallback = true;
         }
@@ -965,23 +865,20 @@ export function compileJsxToAst(
     jsxWalker,
   );
 
-  // Remove the compile-time flag after the walk so we don't skip the next statement.
-  if (observabilityFlag) {
-    tree.body = tree.body.filter((node) => node !== observabilityFlag);
-  }
-
-  // Analyze reads before replacing JSX with render statements. Private-only components still need
-  // effects, e.g. `<p>{this.#count.get()}</p>`, even when observedAttributes has no public entries.
-  if (
-    inferredObservability &&
-    (observedAttributes.length > 0 || signalAliases.size > 0 || hasSignalReads) &&
-    !hasOwnObservedAttributes
-  ) {
+  // A binding like `const { count } = this` may refer to an ordinary property.
+  // Only public State fields become HTML inputs. Private and computed reads still need effects.
+  const stateAttrs = [...new Set(observedAttributes)].filter(
+    (attr) => constructorMembersSignals.get(attr)?.isState,
+  );
+  const needsEffects = inferredObservability && (stateAttrs.length > 0 || hasSignalReads);
+  if (needsEffects) {
+    component.id ??= ast.createIdentifier(`${helperPrefix}Component`);
+    const componentName = component.id.name;
     // this scans for signals usage within the template and builds up a reactive list of templates + effects
     // TODO: recursive scanning for nested components
     // https://github.com/ProjectEvergreen/wcc/issues/256
     walkSimple(
-      tree,
+      component.body,
       {
         MethodDefinition(node) {
           if (identifierName(node.key) === 'render') {
@@ -1145,6 +1042,83 @@ export function compileJsxToAst(
     );
   }
 
+  return {
+    hasShadowRoot,
+    needsEffects,
+    hasDisconnectedCallback,
+    reactiveElements,
+    stateAttrs,
+  };
+}
+
+/** Compile JSX or TSX source into a JavaScript AST with render statements and inferred effects. */
+export function compileJsxToAst(
+  moduleContents: string,
+): E.Program & { start: number; end: number } {
+  let helperPrefix = '$$wcc';
+  // Choose generated names that cannot collide with authored source. If it contains `$$wcc`,
+  // try `$$wcc_`, then `$$wcc__`, etc. E.g. an authored `$$wccChild` produces `$$wcc_Child`.
+  while (moduleContents.includes(helperPrefix)) helperPrefix += '_';
+
+  // Share generated names and pending AST rewrites across this module's JSX transformations.
+  // `childNormalizerCalls` collects calls like `$$wccChild(title)` for later class qualification;
+  // `needsMarkupWrapper` records JSX saved as a value, e.g. `const item = <li>{title}</li>`.
+  const context: JsxCompilationContext = {
+    markupFunctionName: `${helperPrefix}Markup`,
+    childNormalizerName: `${helperPrefix}Child`,
+    moduleContents,
+    needsMarkupWrapper: false,
+    childNormalizerCalls: [],
+    moduleEscapeHelperName: `${helperPrefix}EscapeHtml`,
+    needsModuleEscapeHelper: false,
+  };
+  const result = transform(moduleContents, {
+    transforms: ['typescript', 'jsx'],
+    jsxRuntime: 'preserve',
+  });
+  const tree = parseModule(result.code, jsxParser);
+  let inferredObservability = false;
+
+  // Take the compile-time flag out of the emitted module.
+  tree.body = tree.body.filter((node) => {
+    if (node.type === 'ExportNamedDeclaration') {
+      const { declaration } = node;
+
+      if (
+        declaration?.type === 'VariableDeclaration' &&
+        declaration.kind === 'const' &&
+        declaration.declarations.length === 1 &&
+        identifierName(declaration.declarations[0].id) === 'inferredObservability'
+      ) {
+        const { init } = declaration.declarations[0];
+        if (init?.type === 'Literal') {
+          inferredObservability = Boolean(init.value);
+          if (typeof init.value === 'boolean') return false;
+        }
+      }
+    }
+    return true;
+  });
+
+  const moduleId = getModuleId(moduleContents);
+  let targetPrefix = `data-wcc-target-${moduleId}-`;
+  while (moduleContents.includes(targetPrefix)) targetPrefix += 'x-';
+  let targetIndex = 0;
+  const reactiveTarget = (
+    element: E.JSXElement,
+    selector: string,
+    stableTargets: boolean,
+  ): Pick<ast.ReactiveElement, 'selector' | 'marker'> => {
+    if (!stableTargets) return { selector };
+    const marker = `${targetPrefix}${targetIndex++}`;
+    element.openingElement.attributes.push({
+      type: 'JSXAttribute',
+      name: { type: 'JSXIdentifier', name: marker },
+      value: null,
+    });
+    return { selector: `[${marker}]`, marker };
+  };
+  const reactiveComponents = new Map<E.ClassDeclaration, ReturnType<typeof analyzeComponent>>();
   let rootLookupName = '$$root';
   while (moduleContents.includes(rootLookupName)) rootLookupName += '_';
   const rootLookups = new Map<E.ClassDeclaration, ast.RootElementLookup>();
@@ -1154,12 +1128,22 @@ export function compileJsxToAst(
   // Callback indices restart on every render, matching the markers emitted by the same SSR source.
   // e.g. `data-wcc-ev-abc123def456-0="2"` identifies callback group 2 in return template 0.
   let eventTemplateIndex = 0;
+
   // apply all JSX transformations
   walkSimple(
     tree,
     {
       ClassDeclaration(node) {
         if (identifierName(node.superClass) === 'HTMLElement') {
+          const analysis = analyzeComponent(
+            node,
+            moduleContents,
+            helperPrefix,
+            inferredObservability,
+            reactiveTarget,
+          );
+          if (analysis.needsEffects) reactiveComponents.set(node, analysis);
+          const { hasShadowRoot } = analysis;
           // Keep generated locals and static members distinct from authored names.
           // E.g. an existing $$escapeHtml makes the generated member $$escapeHtml_.
           const rootLookup = { name: rootLookupName, used: false };
@@ -1408,64 +1392,33 @@ export function compileJsxToAst(
   }
   tree.body.unshift(...declarations);
 
-  // TODO: why does this compilation run twice?  logging here will output the message twice
-  if (
-    inferredObservability &&
-    (observedAttributes.length > 0 || signalAliases.size > 0 || hasSignalReads) &&
-    !hasOwnObservedAttributes
-  ) {
-    const rootLookup = [...rootLookups].find(([node]) => node.id?.name === componentName)![1];
-    // here we do the following with all the work we've done so far tracking attributes, signals, effects, etc
-    // 1. setup static template functions and observed attributes that we've tracked so far to inject into the top of the class body
-    // 2. append all effects to the end of the connectedCallback function
-    // 3. setup cache references to all elements used in effects
-    walkSimple(
-      tree,
-      {
-        ClassDeclaration(node) {
-          if (
-            node.id?.name === componentName &&
-            node.type === 'ClassDeclaration' &&
-            node.body.type === 'ClassBody'
-          ) {
-            // TODO: do we even need this filter?
-            const trackingAttrs = observedAttributes.filter((attr) => typeof attr === 'string');
-            // Only public State fields become HTML inputs, e.g. `<my-counter count="3">`.
-            // Computeds derive their values, and private signals are kept outside this attribute list.
-            const stateAttrs = [...new Set(trackingAttrs)].filter(
-              (attr) => constructorMembersSignals.get(attr)?.isState,
-            );
-            node.body.body.unshift(
-              ...ast.createReactiveClassMembers(
-                componentName,
-                reactiveElements,
-                stateAttrs,
-                hasDisconnectedCallback,
-              ),
-            );
-          }
-        },
-        MethodDefinition(node) {
-          // append DOM references and effect functions for signals
-          if (identifierName(node.key) === 'connectedCallback') {
-            node.value.body.body.push(
-              ...ast.createElementReferenceStatements(reactiveElements, hasShadowRoot, rootLookup),
-              ...ast.createEffectStatements(reactiveElements),
-            );
-          }
+  for (const [component, analysis] of reactiveComponents) {
+    const { stateAttrs, reactiveElements, hasShadowRoot, hasDisconnectedCallback } = analysis;
+    const rootLookup = rootLookups.get(component)!;
 
-          // append cleanup functions.if component already has a disconnectedCallback
-          if (identifierName(node.key) === 'disconnectedCallback' && hasDisconnectedCallback) {
-            node.value.body.body.push(...ast.createEffectCleanupStatements(reactiveElements));
-          }
-        },
-      },
-      jsxWalker,
+    for (const member of component.body.body) {
+      if (member.type !== 'MethodDefinition') continue;
+      if (identifierName(member.key) === 'connectedCallback') {
+        member.value.body.body.push(
+          ...ast.createElementReferenceStatements(reactiveElements, hasShadowRoot, rootLookup),
+          ...ast.createEffectStatements(reactiveElements),
+        );
+      }
+      if (identifierName(member.key) === 'disconnectedCallback') {
+        member.value.body.body.push(...ast.createEffectCleanupStatements(reactiveElements));
+      }
+    }
+
+    component.body.body.unshift(
+      ...ast.createReactiveClassMembers(
+        component.id!.name,
+        reactiveElements,
+        stateAttrs,
+        hasDisconnectedCallback,
+      ),
     );
-
-    // inject WCC's effect function
-    tree.body.unshift(ast.createEffectImportDeclaration());
   }
+  if (reactiveComponents.size) tree.body.unshift(ast.createEffectImportDeclaration());
 
   // Insert the MethodDefinition after the generated attribute parser:
   // `$el0; static parseAttribute = ...; static $$wccChild(value) { ... } attributeChangedCallback(...) { ... }`.

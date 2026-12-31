@@ -11,11 +11,14 @@
  *   counter.jsx
  *   greeting.jsx
  *   greeting-disabled.jsx
+ *   mixed.jsx
+ *   multiple.jsx
+ *   multiple-separate.jsx
  */
 import { expect } from 'chai';
 import fs from 'fs/promises';
 import { JSDOM } from 'jsdom';
-import { renderToString } from 'wc-compiler';
+import { renderFromHTML, renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Custom Elements using JSX and Inferred Observability';
@@ -282,6 +285,73 @@ describe('Run WCC For ', function () {
         expect(source).to.contain('GreetingSeparate.$$tmpl');
         expect(source).not.to.contain('undefined.$$tmpl');
         expect(source).to.contain('attributeChangedCallback');
+      });
+    });
+
+    // https://github.com/ProjectEvergreen/wcc/issues/366
+    describe('Multiple custom element classes in one JSX module', function () {
+      it('keeps signal aliases and effects local to each class with a separate default export', async () => {
+        const { html, metadata } = await renderFromHTML(
+          '<wcc-alias-header></wcc-alias-header><wcc-alias-nav></wcc-alias-nav>',
+          [new URL('./src/multiple-separate.jsx', import.meta.url)],
+        );
+        const source = metadata['wcc-alias-header'].source;
+        const [header, navigation] = source.split('class Navigation');
+
+        expect(html).to.equal(
+          '<wcc-alias-header><header>Home</header></wcc-alias-header>' +
+            '<wcc-alias-nav><template shadowrootmode="open"><nav>About</nav></template></wcc-alias-nav>',
+        );
+        expect(header).to.include('Header.$$tmpl0(this.heading.get())');
+        expect(header).not.to.include('this.link');
+        expect(header).not.to.include('attachShadow');
+        expect(header.replace(/\s+/g, '')).to.include('disconnectedCallback(){this.$eff0();}');
+        expect(navigation).to.include('Navigation.$$tmpl0(this.link.get())');
+        expect(navigation).not.to.include('this.heading');
+        expect(navigation.replace(/\s+/g, '')).to.include(
+          'disconnectedCallback(){this.detached=true;this.$eff0();}',
+        );
+      });
+
+      it('preserves ordinary attributes on a non-reactive sibling', async () => {
+        const { html } = await renderFromHTML(
+          '<wcc-mixed-counter></wcc-mixed-counter><wcc-mixed-badge></wcc-mixed-badge>',
+          [new URL('./src/mixed.jsx', import.meta.url)],
+        );
+        const Counter = customElements.get('wcc-mixed-counter');
+        const Badge = customElements.get('wcc-mixed-badge');
+
+        expect(html).to.equal(
+          '<wcc-mixed-counter><p>1</p></wcc-mixed-counter>' +
+            '<wcc-mixed-badge><span>Count: 0</span></wcc-mixed-badge>',
+        );
+        expect(Counter.observedAttributes).to.deep.equal(['count']);
+        expect(Counter.prototype.attributeChangedCallback).to.be.a('function');
+        expect(Badge.observedAttributes).to.deep.equal(['count']);
+        expect(Badge.prototype.attributeChangedCallback).to.be.undefined;
+        expect(Badge.prototype.disconnectedCallback).to.be.undefined;
+        expect(Badge.parseAttribute).to.be.undefined;
+      });
+
+      it('keeps reactive templates and shadow roots local to each class with an aliased default', async () => {
+        const url = new URL('./src/multiple.jsx', import.meta.url);
+        const { html, metadata } = await renderFromHTML(
+          '<wcc-reactive-header></wcc-reactive-header><wcc-reactive-nav></wcc-reactive-nav>',
+          [url],
+        );
+        const source = metadata['wcc-reactive-header'].source;
+
+        expect(html).to.equal(
+          '<wcc-reactive-header><header>Home</header></wcc-reactive-header>' +
+            '<wcc-reactive-nav><template shadowrootmode="open"><nav>About</nav></template></wcc-reactive-nav>',
+        );
+        expect(customElements.get('wcc-reactive-header').observedAttributes).to.deep.equal([
+          'heading',
+        ]);
+        expect(customElements.get('wcc-reactive-nav').observedAttributes).to.deep.equal(['link']);
+        expect(source).to.include('Header.$$tmpl0(this.heading.get())');
+        expect(source).to.include('Navigation.$$tmpl0(this.link.get())');
+        expect(source.replace(/\s+/g, '').split(effectImport)).to.have.length(2);
       });
     });
 
