@@ -1,6 +1,5 @@
 // https://nodejs.org/api/esm.html#esm_loaders
 import { readFile } from 'node:fs/promises';
-import { compileJsx } from './compiler.js';
 import type { ResolveHook, LoadHook } from 'node:module';
 
 const jsxRegex = /\.(jsx)$/;
@@ -34,6 +33,8 @@ export async function load(
   defaultLoad: Parameters<LoadHook>[2],
 ): Promise<Awaited<ReturnType<LoadHook>>> {
   if (jsxRegex.test(url) || tsxRegex.test(url)) {
+    const { compileJsx } = await import('./compiler.js');
+
     return {
       format: 'module',
       source: compileJsx(await readFile(new URL(url), 'utf-8')),

@@ -1,11 +1,12 @@
 import { renderToString } from 'wc-compiler';
 import { compileJsx } from 'wc-compiler/jsx';
+import { Signal } from 'signal-polyfill';
 import { transform } from 'sucrase';
 import { parse } from 'acorn';
 
 // Blob modules can import these bindings from this worker's own module URL.
 export { effect } from 'wc-compiler/effect';
-export { Signal } from 'signal-polyfill';
+export { Signal };
 
 export type PlaygroundFile = {
   filename: string;
@@ -30,6 +31,8 @@ function compileSource({ extension, source }: PlaygroundFile) {
   }
 
   if (extension === 'jsx' || extension === 'tsx') {
+    // WCC sees the compiled JavaScript Blob, so initialize Signals here for JSX.
+    (globalThis as typeof globalThis & { Signal?: typeof Signal }).Signal ??= Signal;
     return compileJsx(source);
   }
 

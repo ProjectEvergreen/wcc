@@ -14,11 +14,3 @@ const jsxWalker = {
 export function getJsxParser() {
   return { parser: Parser.extend(jsx()), walker: jsxWalker };
 }
-
-/** @internal Select the parser and walker for dependency discovery. */
-export function getParser(moduleURL: URL) {
-  const extension = moduleURL.pathname.split('.').pop();
-  return extension === 'jsx' || extension === 'tsx'
-    ? getJsxParser()
-    : { parser: Parser, walker: baseWalker };
-}
