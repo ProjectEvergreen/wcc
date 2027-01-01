@@ -6,7 +6,6 @@ export const consumers = {
   renderFromHTML: './consumers/render-from-html.ts',
   renderFromSource: './consumers/render-from-source.ts',
 };
-const entries = Object.keys(consumers);
 const LARGE_BUNDLE_INCREASE_PERCENT = 1;
 const LARGE_OUTPUT_INCREASE_BYTES = 100;
 
@@ -87,8 +86,7 @@ export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) 
     [
       '| Entry | Initial | Total |',
       '| :--- | ---: | ---: |',
-      ...entries.map((entry) => {
-        const current = after[entry];
+      ...Object.entries(after).map(([entry, current]) => {
         const base = before?.[entry];
         assert(current, `Missing current bundle measurements for ${entry}`);
         if (base && (current.initial > base.initial || current.total > base.total)) {
@@ -170,8 +168,24 @@ export function parseComparison(json: string) {
   assert(typeof baseSha === 'string' && /^[a-f0-9]{40}$/.test(baseSha));
   assert(Array.isArray(rows) && rows.length > 0 && rows.length <= 100);
 
-  assert(bundle?.before && bundle.after, 'Missing compiler bundle measurements');
+  for (const sizes of [bundle?.before, bundle?.after]) {
+    assert(
+      sizes && typeof sizes === 'object' && !Array.isArray(sizes),
+      'Missing compiler bundle measurements',
+    );
+  }
+  // Require every consumer on the default branch while allowing PRs to add APIs.
+  for (const entry of Object.keys(consumers)) {
+    assert(Object.hasOwn(bundle.after, entry), `Missing bundle entry for ${entry}`);
+  }
+
+  const entries = Object.keys(bundle.after);
+  assert(entries.length > 0 && entries.length <= 100);
+  assert(Object.keys(bundle.before).length === entries.length);
+
   for (const entry of entries) {
+    assert(/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(entry));
+    assert(Object.hasOwn(bundle.before, entry));
     const before = bundle.before[entry];
     const after = bundle.after[entry];
 
