@@ -44,6 +44,102 @@ describe('Run WCC ', function () {
   });
 
   describe(LABEL, function () {
+    describe('document roots', function () {
+      it('preserves a standalone <head> without adding <html> or <body>', async function () {
+        const markup = '<head><title>My page</title></head>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('closes a standalone <head> with an omitted end tag without adding a <body>', async function () {
+        const { html } = await renderFromHTML('<head><title>My page</title>');
+
+        expect(html).to.equal('<head><title>My page</title></head>');
+      });
+
+      it('keeps an empty <body> when the preceding </head> is omitted', async function () {
+        const { html } = await renderFromHTML('<head><title>My page</title><body></body>');
+
+        expect(html).to.equal('<head><title>My page</title></head><body></body>');
+      });
+
+      it('preserves attributes on a standalone <head>', async function () {
+        const markup = '<head id="meta"><title>My page</title></head>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('preserves a standalone <body> without adding <html> or <head>', async function () {
+        const markup = '<body><p>Hello</p></body>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('preserves attributes on a standalone <body>', async function () {
+        const markup = '<body class="page"><p>Hello</p></body>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('keeps explicitly empty <head> and <body> siblings', async function () {
+        const markup = '<head></head><body></body>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('preserves <head> content in an explicit HTML document', async function () {
+        const markup = '<html><head><title>My page</title></head><body><p>Hello</p></body></html>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('preserves comments around a standalone <head>', async function () {
+        const markup = '<!-- header --><head></head><!-- <body> -->';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('ignores document tags in script text', async function () {
+        const markup = '<script>const example = "<html>";</script>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('ignores document tags in attributes and head scripts', async function () {
+        const markup =
+          '<head><meta content="<body>"><script>const example = "<html>";</script></head>';
+        const { html } = await renderFromHTML(markup);
+
+        expect(html).to.equal(markup);
+      });
+
+      it('normalizes omitted tags in a full HTML document', async function () {
+        const { html } = await renderFromHTML(
+          '<html><title>My page</title><main>Hello</main></html>',
+        );
+
+        expect(html).to.equal(
+          '<html><head><title>My page</title></head><body><main>Hello</main></body></html>',
+        );
+      });
+
+      it('retains table normalization inside a standalone <body>', async function () {
+        const { html } = await renderFromHTML(
+          '<body><table><tr><td>Hello</td></tr></table></body>',
+        );
+
+        expect(html).to.equal('<body><table><tbody><tr><td>Hello</td></tr></tbody></table></body>');
+      });
+    });
+
     describe('static page content', function () {
       it('should have the expected <html> tag the page', function () {
         expect(rawHtml.indexOf('<html>') >= 0).to.equal(true);

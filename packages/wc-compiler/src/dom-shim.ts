@@ -1,4 +1,5 @@
-import { parse, parseFragment, serialize } from 'parse5';
+import { serialize } from 'parse5';
+import { getParse } from './html.js';
 import type { DefaultTreeAdapterTypes as H, Token } from 'parse5';
 
 /** @internal Shared parse5/shim shape; this is not a complete browser Node. */
@@ -25,11 +26,7 @@ export type SsrElement = HTMLElement;
 /** @internal A component constructor loaded by the renderer. */
 export type CustomElementConstructor = new (props?: unknown) => SsrElement;
 
-export function getParse(html: string) {
-  return html.indexOf('<html>') >= 0 || html.indexOf('<body>') >= 0 || html.indexOf('<head>') >= 0
-    ? parse
-    : parseFragment;
-}
+export { getParse };
 
 function isShadowRoot(element: SsrNode): element is ShadowRoot {
   return element instanceof ShadowRoot;
@@ -282,9 +279,8 @@ class ShadowRoot extends DocumentFragment {
   }
 
   set innerHTML(html: string) {
-    this.childNodes = getParse(html)(
-      `<template shadowrootmode="${this.mode}">${html}</template>`,
-    ).childNodes;
+    const template = `<template shadowrootmode="${this.mode}">${html}</template>`;
+    this.childNodes = getParse(template)(template).childNodes;
   }
 }
 

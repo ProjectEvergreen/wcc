@@ -1,6 +1,7 @@
 import { generate, GENERATOR } from 'astring';
-import { defaultTreeAdapter, html, parse, parseFragment, serialize } from 'parse5';
+import { defaultTreeAdapter, html, parseFragment, serialize } from 'parse5';
 import { parseModule, walkSimple } from '../ast.js';
+import { getParse } from '../html.js';
 import type * as E from 'estree-jsx';
 import type { Generator, State } from 'astring';
 import type { DefaultTreeAdapterTypes as H, Token } from 'parse5';
@@ -422,13 +423,6 @@ export function appendHtmlChild(parent: H.ParentNode, child: H.ChildNode): void 
   if ('tagName' in parent && voidElements.has(parent.tagName) && parent.parentNode)
     parent = parent.parentNode;
   defaultTreeAdapter.appendChild('content' in parent ? parent.content : parent, child);
-}
-
-// Choose document or fragment parsing, e.g. `<html>...</html>` uses `parse`.
-function getHtmlParser(html: string) {
-  return html.indexOf('<html>') >= 0 || html.indexOf('<body>') >= 0 || html.indexOf('<head>') >= 0
-    ? parse
-    : parseFragment;
 }
 
 // Keep callbacks in class scope so private names and render-local variables remain accessible.
@@ -853,7 +847,7 @@ export function createHtmlTemplateLiteralBuilder(
       // so implied parents such as <tbody> are present before computing selectors and emitting the template.
       // TODO: review removing this round trip while retaining HTML normalization and event targets.
       const html = serialize(htmlTree);
-      const tree = getHtmlParser(html)(html);
+      const tree = getParse(html)(html);
 
       // Resolve paths after HTML normalization (for example, table rows acquire a tbody).
       // e.g. `<table><tr><td onclick={this.#select}>` needs `table > tbody > tr > td` in its path.
