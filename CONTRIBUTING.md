@@ -58,7 +58,7 @@ For VS Code users, install the [Oxc extension](https://marketplace.visualstudio.
 
 ## Compiler Stats
 
-Compiler Stats tracks how changes to WCC affect the size of the JavaScript and HTML it generates for JS, TS, JSX, and TSX components. Each fixture has three measurements in bytes; raw JavaScript, gzipped JavaScript, and initial HTML.
+Compiler Stats tracks how changes to WCC affect the size of the JavaScript and HTML it generates for JS, TS, JSX, and TSX components. For each fixture, the report shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes.
 
 Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
 
@@ -70,7 +70,7 @@ Both compilers render the same fixtures from the PR, including new ones. Adding 
 
 If the baseline compiler can't render a fixture, the report shows `N/A` alongside its current sizes and excludes it from both totals and the change count. Check the workflow log for the render error. A failed compiler build or a fixture that fails on the current compiler still fails the run.
 
-Size increases are informational. For example, a new reactive binding may need extra JavaScript to update the DOM.
+Each metric and its total use the same indicators. ⚪ means unchanged, 🟢 marks a decrease, 🟡 marks an increase of 1–99 B, and 🔴 marks an increase of 100 B or more. Size increases are informational. For example, a new reactive binding may need extra JavaScript to update the DOM.
 
 ### Running benchmarks locally
 

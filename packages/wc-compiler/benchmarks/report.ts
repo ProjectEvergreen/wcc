@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
-const metrics = ['js', 'gzip', 'html'] as const;
+const metrics = ['js', 'html', 'gzip'] as const;
+const LARGE_INCREASE_BYTES = 100;
 
 export type Sizes = Record<(typeof metrics)[number], number>;
 // A standalone run omits before. A failed baseline render sets it to null.
@@ -20,18 +21,20 @@ function cell(after: number, before?: number | null) {
   const bytes = `${after.toLocaleString('en-US')} B`;
 
   if (before === null) return `N/A → ${bytes}`;
-  if (before === undefined || before === after) return bytes;
+  if (before === undefined) return bytes;
+  if (before === after) return `⚪ ${bytes}`;
 
   const diff = after - before;
+  const indicator = diff < 0 ? '🟢' : diff < LARGE_INCREASE_BYTES ? '🟡' : '🔴';
   const sign = diff > 0 ? '+' : '';
   const percent = before ? ` (${sign}${((100 * diff) / before).toFixed(2)}%)` : '';
 
-  return `${before.toLocaleString('en-US')} → ${bytes}<br>${sign}${diff} B${percent}`;
+  return `${before.toLocaleString('en-US')} → ${bytes}<br>${indicator} ${sign}${diff} B${percent}`;
 }
 
 function table(rows: Row[]) {
   return [
-    '| Fixture | JavaScript | Gzip | HTML |',
+    '| Fixture | JavaScript | HTML | Gzip |',
     '| :--- | ---: | ---: | ---: |',
     ...rows.map(({ name, before, after }) => {
       const cells = metrics.map((key) => cell(after[key], before === null ? null : before?.[key]));
@@ -73,15 +76,22 @@ export function formatReport(rows: Row[]) {
 
   if (unavailable.length) {
     sections.push(
-      '**Baseline unavailable** - the base compiler could not render these fixtures. ' +
+      '🆕 **Baseline unavailable** - the base compiler could not render these fixtures. ' +
         'Their current sizes are excluded from comparison totals.',
       table(unavailable),
     );
   }
 
   if (unchanged.length) {
+    const sizes = unchanged.map(({ name, after }) => ({ name, after }));
     sections.push(
-      `<details><summary>Unchanged sizes (${unchanged.length})</summary>\n\n${table(unchanged)}\n\n</details>`,
+      `<details><summary>⚪ Unchanged sizes (${unchanged.length})</summary>\n\n${table(sizes)}\n\n</details>`,
+    );
+  }
+
+  if (comparison && available.length) {
+    sections.push(
+      `⚪ Unchanged · 🟢 Decrease · 🟡 +1–${LARGE_INCREASE_BYTES - 1} B · 🔴 +${LARGE_INCREASE_BYTES} B or more`,
     );
   }
 
