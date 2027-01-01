@@ -567,11 +567,13 @@ To import `.jsx` or `.tsx` files in Node.js, use Node.js 22.18.0 or later and re
 
 <!-- prettier-ignore-end -->
 
-See the [JSX examples](/examples/#jsx) for components you can render with WCC.
+You can also set `NODE_OPTIONS="--import wc-compiler/register"`. Skip the loader if your framework or build tool already compiles your JSX and TSX files.
+
+> See the [JSX examples](/examples/#jsx) for components you can render with WCC.
 
 ### Programmatic Compilation
 
-If you already have JSX or TSX source as a string, use `wc-compiler/jsx` to compile it without creating a file or registering the Node.js loader. The [Playground](/playground/) uses this API to compile code from the editor.
+Use `wc-compiler/jsx` to compile JSX or TSX source strings without creating a file or registering the Node.js loader. The [Playground](/playground/) uses this API to compile code from the editor.
 
 - `compileJsx(source)` returns JavaScript module code as a string.
 - `compileJsxToAst(source)` returns a JavaScript abstract syntax tree (AST). Use it to inspect or modify the transformed code before generating JavaScript.
@@ -606,6 +608,33 @@ Both functions compile the source without executing the component.
   // alternatively, inspect the transformed module as an AST
   const ast = compileJsxToAst(source);
   console.log(ast.type); // 'Program'
+  ```
+
+</wcc-ctc-block>
+
+<!-- prettier-ignore-end -->
+
+### Node.js Loader Compatibility
+
+If you use `--import wc-compiler/register` with another loader that needs to transform WCC's output, register that loader **after** WCC using [synchronous Node.js hooks](https://nodejs.org/api/module.html#moduleregisterhooksoptions).
+
+If you use `--import wc-compiler/register` and also call `compileJsx()` or `compileJsxToAst()` in the same application, import `wc-compiler/jsx` statically and load your JSX or TSX components with `await import()` to avoid a [race condition](https://nodejs.org/api/errors.html#err_require_esm_race_condition).
+
+For example, a development server might import a component for server-side rendering and use `compileJsx()` to serve the same component as JavaScript to the browser.
+
+<!-- prettier-ignore-start -->
+
+<wcc-ctc-block variant="snippet" heading="server.js">
+
+  ```js
+  import { readFile } from 'node:fs/promises';
+  import 'wc-compiler/dom-shim';
+  import { compileJsx } from 'wc-compiler/jsx';
+
+  const url = new URL('./src/components/counter.tsx', import.meta.url);
+  const { default: Counter } = await import(url.href);
+
+  const clientJavaScript = compileJsx(await readFile(url, 'utf8'));
   ```
 
 </wcc-ctc-block>
