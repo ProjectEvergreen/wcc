@@ -3,6 +3,7 @@ import { compileJsx } from 'wc-compiler/jsx';
 import { Signal } from 'signal-polyfill';
 import { transform } from 'sucrase';
 import { parse } from 'acorn';
+import { typescriptOptions } from '../../../../packages/wc-compiler/src/sucrase-options.ts';
 import { getDiagnostic } from './diagnostics.ts';
 
 // Blob modules can import these bindings from this worker's own module URL.
@@ -34,7 +35,7 @@ function moduleUrl(source: string) {
 
 function compileSource({ extension, source }: PlaygroundFile) {
   if (extension === 'ts') {
-    return transform(source, { transforms: ['typescript'] }).code;
+    return transform(source, typescriptOptions).code;
   }
 
   if (extension === 'jsx' || extension === 'tsx') {

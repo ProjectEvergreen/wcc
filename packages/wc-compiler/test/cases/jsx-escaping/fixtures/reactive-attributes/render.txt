@@ -1,7 +1,7 @@
 render() {
   const styles = {
-    container: _nullishCoalesce(this.getAttribute('container-class'), () => 'container'),
-    label: _nullishCoalesce(this.getAttribute('label-class'), () => 'label')
+    container: this.getAttribute('container-class') ?? 'container',
+    label: this.getAttribute('label-class') ?? 'label'
   };
   const {count} = this;
   this.innerHTML = `<section class="${ReactiveAttributes.$$escapeHtml(`${styles.container}`, true)}">

@@ -1,6 +1,6 @@
 render() {
-  const $$escapeHtml = _nullishCoalesce(this.getAttribute('greeting'), () => 'Hello');
-  const $$template = _nullishCoalesce(this.getAttribute('name'), () => 'World');
+  const $$escapeHtml = this.getAttribute('greeting') ?? 'Hello';
+  const $$template = this.getAttribute('name') ?? 'World';
   this.innerHTML = `<section title="${LightDomEscapeHelper.$$escapeHtml_(`${$$template}`, true)}">
         <p>
           ${LightDomEscapeHelper.$$wccChild($$escapeHtml)} ${LightDomEscapeHelper.$$wccChild($$template)}

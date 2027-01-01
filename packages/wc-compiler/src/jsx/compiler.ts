@@ -2,6 +2,7 @@ import { generate } from 'astring';
 import { transform } from 'sucrase';
 import { html } from 'parse5';
 import { parseModule, walkSimple } from '../ast.js';
+import { jsxOptions } from '../sucrase-options.js';
 import { jsxParser, jsxWalker } from './parser.js';
 import * as ast from './ast-utils.js';
 import type * as E from 'estree-jsx';
@@ -1072,10 +1073,7 @@ export function compileJsxToAst(
     moduleEscapeHelperName: `${helperPrefix}EscapeHtml`,
     needsModuleEscapeHelper: false,
   };
-  const result = transform(moduleContents, {
-    transforms: ['typescript', 'jsx'],
-    jsxRuntime: 'preserve',
-  });
+  const result = transform(moduleContents, jsxOptions);
   const tree = parseModule(result.code, jsxParser);
   let inferredObservability = false;
 

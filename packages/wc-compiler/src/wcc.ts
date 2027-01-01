@@ -1,6 +1,7 @@
 // this must come first
 import { getParse } from './dom-shim.js';
 import { walkSimple, parseModule } from './ast.js';
+import { typescriptOptions } from './sucrase-options.js';
 import { serialize } from 'parse5';
 import { readFile } from 'node:fs/promises';
 import type { SsrNode, CustomElementConstructor, SsrElement } from './dom-shim.js';
@@ -64,7 +65,7 @@ async function transformModule(moduleURL: URL, moduleContents: string): Promise<
 
   if (extension === 'ts') {
     const { transform } = await import('sucrase');
-    return transform(moduleContents, { transforms: ['typescript'] }).code;
+    return transform(moduleContents, typescriptOptions).code;
   }
 
   // Passing executable JavaScript through Sucrase can break valid syntax (#284).
