@@ -9,8 +9,8 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "check:types": "tsc",
-    "lint:css": "pnpm run stylelint \"./src/**/*.css\"",
-    "stylelint": "stylelint"
+    "lint:css": "stylelint \"./src/**/*.css\"",
+    "lint:css:staged": "stylelint"
   },
   "dependencies": {
     "acorn": "^8.14.0",
