@@ -16,7 +16,8 @@ function readReport() {
 
 export async function comment({ github, context, core }: ScriptOptions) {
   const run = context.payload.workflow_run;
-  const { pr, baseSha, rows } = readReport();
+  const report = readReport();
+  const { pr, baseSha } = report;
   const { data: pull } = await github.rest.pulls.get({ ...context.repo, pull_number: pr });
 
   // The PR number comes from an untrusted artifact. Check it against GitHub's run.
@@ -34,7 +35,7 @@ export async function comment({ github, context, core }: ScriptOptions) {
 
   const body = [
     marker,
-    formatReport(rows),
+    formatReport(report),
     `Base \`${baseSha.slice(0, 7)}\` · PR \`${pull.head.sha.slice(0, 7)}\` · [Generated files](${run.html_url}#artifacts)`,
   ].join('\n\n');
   const issue = { ...context.repo, issue_number: pr };

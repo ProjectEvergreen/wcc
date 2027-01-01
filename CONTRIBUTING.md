@@ -42,7 +42,7 @@ The local development workflows for WCC are:
 
 - `pnpm run build` - Build the library into `packages/wc-compiler/dist/`
 - `pnpm run build:watch` - Rebuild the library as source files change
-- `pnpm run benchmark` - Build WCC and measure its JavaScript and HTML output
+- `pnpm run benchmark` - Measure the WCC bundle and its generated JavaScript and HTML
 - `pnpm test` - Run the standard JavaScript integration tests
 - `pnpm run test:jsx` - Run the full integration suite, including JSX and TSX, with coverage
 - `pnpm run test:tdd` - Run the standard tests in watch mode
@@ -58,9 +58,11 @@ For VS Code users, install the [Oxc extension](https://marketplace.visualstudio.
 
 ## Compiler Stats
 
-Compiler Stats tracks how changes to WCC affect the size of the JavaScript and HTML it generates for JS, TS, JSX, and TSX components. For each fixture, the report shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes.
+Compiler Stats tracks the size of WCC itself and the output it generates for JS, TS, JSX, and TSX components.
 
-Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
+**Compiler bundle** measures `renderToString` and `renderFromHTML` independently. Each [consumer](./packages/wc-compiler/benchmarks/consumers/) re-exports one API from `wc-compiler` so Rolldown can remove unused exports. Both revisions use the same version of Rolldown to produce minified ESM for Node 24 with code splitting. **Initial** counts the entry and all statically imported chunks once. **Total** also includes lazy-loaded chunks. The rows share dependencies, so their sizes overlap.
+
+**Generated output** shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes for each fixture. Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
 
 ### Reading the PR report
 
@@ -86,7 +88,11 @@ When adding a compiler, JSX, or reactivity feature, add or extend a [benchmark f
 
 To add a benchmark, put a deterministic component at the top level of the fixtures directory. Use a lowercase kebab-case filename with a `.js`, `.ts`, `.jsx`, or `.tsx` extension. Put imported components in `fixtures/shared/` so they count toward their parent fixture without adding a separate row. Each fixture runs in its own Node process, so equivalent examples can reuse element names.
 
+Give each fixture a unique name before the extension. TypeScript can skip a file when two fixtures differ only by extension.
+
 Explain expected size increases in the PR and check whether fixtures that don't use the feature also grew.
+
+When adding or changing compiler dependencies, ensure they are only loaded when needed. Update the [on-demand loading tests](./packages/wc-compiler/test/dependencies/) to cover any new dependencies and prevent unnecessary loading across input formats.
 
 ## JSX Attribute Definitions
 
