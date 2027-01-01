@@ -19,7 +19,8 @@ import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import fs from 'fs/promises';
 import { JSDOM } from 'jsdom';
-import { renderFromHTML, renderToString, type Metadata } from 'wc-compiler';
+import { renderFromHTML, renderToString } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 type Component = CustomElementConstructor & {
   observedAttributes?: string[];
@@ -129,7 +130,6 @@ describe('Run WCC For ', function () {
             .innerHTML,
         ).window.document;
         const badge = counterDom.querySelector('wcc-badge')!;
-
         const conditionalClassSpan = badge.querySelector('span[class="unmet"]')!; // conditional class rendering
 
         assert.equal(badge.getAttribute('count'), '0');

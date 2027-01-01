@@ -18,7 +18,8 @@
  */
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
-import { renderFromHTML, renderToString, type Metadata } from 'wc-compiler';
+import { renderFromHTML, renderToString } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Metadata graph';

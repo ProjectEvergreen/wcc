@@ -139,7 +139,6 @@ describe('JSX and TSX fragments', function () {
       Array.from(template.content.children, (child) => child.tagName),
       ['H1', 'BUTTON', 'BUTTON'],
     );
-
     const source = metadata['wcc-shadow-fragments'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/shadow/render.txt', import.meta.url),
@@ -162,7 +161,6 @@ describe('JSX and TSX fragments', function () {
   it('should emit mapped fragment siblings and their event bindings', async () => {
     const { html, metadata } = await renderToString(new URL('./src/loops.tsx', import.meta.url));
     const component = new JSDOM(html).window.document.querySelector('wcc-fragment-loops')!;
-
     const source = metadata['wcc-fragment-loops'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/loops/render.txt', import.meta.url),
@@ -205,7 +203,6 @@ describe('JSX and TSX fragments', function () {
       const component = new JSDOM(html).window.document.querySelector(
         `wcc-${mode}-fragment-targets`,
       )!;
-
       const root = mode === 'shadow' ? component.querySelector('template')!.content : component;
 
       assert.deepEqual(
@@ -244,7 +241,6 @@ describe('JSX and TSX fragments', function () {
   it('should preserve saved fragment siblings when rendered later', async () => {
     const { html, metadata } = await renderToString(new URL('./src/saved.jsx', import.meta.url));
     const component = new JSDOM(html).window.document.querySelector('wcc-saved-fragments')!;
-
     const source = metadata['wcc-saved-fragments'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/saved/render.txt', import.meta.url),

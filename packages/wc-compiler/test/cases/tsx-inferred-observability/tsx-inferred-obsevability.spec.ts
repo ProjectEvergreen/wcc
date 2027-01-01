@@ -15,7 +15,8 @@ import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import fs from 'fs/promises';
 import { JSDOM } from 'jsdom';
-import { renderToString, type Metadata } from 'wc-compiler';
+import { renderToString } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Custom Elements using TSX and Inferred Observability';

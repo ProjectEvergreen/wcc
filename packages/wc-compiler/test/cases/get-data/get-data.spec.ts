@@ -51,7 +51,6 @@ describe('Run WCC For ', function () {
           dom.window.document.querySelectorAll('wcc-counter template[shadowrootmode="open"]')[0]
             .innerHTML,
         );
-
         const data: { count: number } = JSON.parse(
           counterContentsDom.window.document.querySelector('script[type="application/json"]')!
             .textContent,

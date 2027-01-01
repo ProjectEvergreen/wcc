@@ -12,7 +12,8 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { renderToString, type Metadata } from 'wc-compiler';
+import { renderToString } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Single Custom Element using TSX and Declarative Shadow DOM';

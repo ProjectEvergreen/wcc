@@ -43,7 +43,6 @@ describe('JSX conditionals', () => {
     it('preserves JSX saved in variables, returned by helpers and grouped in fragments', () => {
       assert.equal(document.querySelector('#saved > em')!.textContent, 'Saved');
       assert.equal(document.querySelector('#saved > strong')!.textContent, 'Helper');
-
       assert.deepEqual(
         [...document.querySelector('#fragment')!.children].map((child) => child.textContent),
         ['First', 'Second'],
@@ -73,7 +72,6 @@ describe('JSX conditionals', () => {
         .getAttributeNames()
         .find((name) => name.startsWith('data-wcc-target-'));
       assert.equal(typeof marker, 'string');
-
       const selector = `[${marker}]`;
       expectOutput(source, 'connected-callback');
       expectOutput(source, 'root-lookup');
@@ -93,7 +91,6 @@ describe('JSX conditionals', () => {
     it('keeps captured locals and private handlers in render-scoped branch callbacks', () => {
       expectOutput(source, 'render');
       assert.equal(document.querySelectorAll('[onclick]').length, 0);
-
       const buttons = [
         'captured-handler',
         'private-handler',
@@ -101,7 +98,6 @@ describe('JSX conditionals', () => {
         'nullish-handler',
         'static-handler',
       ].map((id) => document.getElementById(id)!);
-
       const marker = buttons[0].getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
       assert.equal(typeof marker, 'string');
       assert.deepEqual(
@@ -144,9 +140,7 @@ describe('JSX conditionals', () => {
       assert.equal(document.getElementById('captured-handler'), null);
       assert.equal(document.getElementById('private-handler'), null);
       assert.equal(document.getElementById('logical-handler'), null);
-
       const fallback = document.getElementById('nullish-handler')!;
-
       const marker = fallback.getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
       assert.equal(typeof marker, 'string');
       assert.equal(fallback.getAttribute(marker!), '0');

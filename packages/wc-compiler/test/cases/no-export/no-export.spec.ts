@@ -14,7 +14,8 @@
 
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
-import { renderToString, renderFromHTML, type Metadata } from 'wc-compiler';
+import { renderToString, renderFromHTML } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Custom elements without a default export';

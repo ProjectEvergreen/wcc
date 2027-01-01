@@ -14,7 +14,8 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
-import { renderFromHTML, type Metadata } from 'wc-compiler';
+import { renderFromHTML } from 'wc-compiler';
+import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC ', function () {
   const LABEL = 'Using renderFromHTML';
