@@ -14,6 +14,8 @@ import nightOwlThemeSource from '../../../node_modules/monaco-themes/themes/Nigh
 
 const inputContainer = document.getElementById('input-content') as HTMLDivElement;
 const outputContainer = document.getElementById('output-content') as HTMLDivElement;
+const outputEditorContainer = document.getElementById('output-editor')!;
+const status = document.getElementById('playground-status')!;
 const filename = document.getElementById('file-name')!;
 const languageLabel = document.getElementById('file-language')!;
 const rename = document.getElementById('rename-file') as HTMLButtonElement;
@@ -215,6 +217,7 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
   function display() {
     const value = output[active.value as keyof Output];
 
+    outputEditorContainer.hidden = value === undefined;
     editor.setValue(value ?? '');
     copy.disabled = !value;
 
@@ -280,6 +283,57 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
   }
 
   return { updateOutput, resetOutput };
+}
+
+function setupStatus(inputEditor: monaco.editor.IStandaloneCodeEditor) {
+  const panel = document.getElementById('compile-error')!;
+  const heading = panel.querySelector('h2')!;
+  const detail = panel.querySelector('p')!;
+  const locationButton = panel.querySelector('button')!;
+
+  return function updateStatus(result?: Result) {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      monaco.editor.setModelMarkers(inputEditor.getModel()!, 'wcc', []);
+    }
+    if (!result || !('error' in result)) {
+      status.dataset.state = result ? 'success' : 'pending';
+      status.textContent = result ? 'Compiled successfully.' : 'Compiling…';
+      return;
+    }
+
+    const { position, error } = result;
+    const rendering = result.javascript !== undefined;
+    heading.textContent = `Error ${rendering ? 'rendering' : 'compiling'} ${filename.textContent}`;
+    detail.textContent = error;
+    locationButton.hidden = !position;
+    if (position) {
+      locationButton.textContent = `Line ${position.lineNumber}, column ${position.column}`;
+      locationButton.onclick = () => {
+        inputEditor.setPosition(position);
+        inputEditor.revealPositionInCenterIfOutsideViewport(position);
+        inputEditor.focus();
+      };
+      monaco.editor.setModelMarkers(inputEditor.getModel()!, 'wcc', [
+        {
+          severity: monaco.MarkerSeverity.Error,
+          message: error,
+          startLineNumber: position.lineNumber,
+          startColumn: position.column,
+          endLineNumber: position.lineNumber,
+          endColumn: position.column + 1,
+        },
+      ]);
+    }
+    panel.hidden = false;
+    status.dataset.state = 'error';
+    status.textContent = rendering ? 'Rendering failed.' : 'Compilation failed.';
+
+    const description = document.createElement('span');
+    description.className = 'no-show-screen-reader';
+    description.textContent = position ? ` ${error}. ${locationButton.textContent}` : ` ${error}`;
+    status.append(description);
+  };
 }
 
 function setupShare(editor: monaco.editor.IStandaloneCodeEditor) {
@@ -369,7 +423,7 @@ async function initialize() {
     ...commonSettings,
     ariaLabel: 'Web Component input',
   });
-  const outputEditor = monaco.editor.create(outputContainer, {
+  const outputEditor = monaco.editor.create(outputEditorContainer, {
     language: 'html',
     ...commonSettings,
     readOnly: true,
@@ -383,24 +437,25 @@ async function initialize() {
 
   const { updateOutput, resetOutput } = setupOutput(outputEditor);
   const reset = document.getElementById('reset-file') as HTMLButtonElement;
-  const status = document.getElementById('playground-status')!;
+  const updateStatus = setupStatus(inputEditor);
   let worker: Worker | undefined;
   let timer: ReturnType<typeof setTimeout>;
 
-  function showResult(result: Result) {
+  function showResult(result?: Result) {
     updateOutput(result);
-    if ('error' in result) {
-      status.dataset.state = 'error';
-      status.textContent = result.error;
-    } else {
-      status.dataset.state = 'success';
-      status.textContent = 'Compiled successfully.';
-    }
+    updateStatus(result);
   }
 
   function compile() {
     // A fresh worker resets WCC's module cache and custom element registry.
-    worker = new Worker(workerUrl, { type: 'module' });
+    try {
+      worker = new Worker(workerUrl, { type: 'module' });
+    } catch (error) {
+      showResult({
+        error: error instanceof Error ? error.message : 'Unable to start the compiler.',
+      });
+      return;
+    }
     const model = inputEditor.getModel()!;
 
     worker.onmessage = ({ data, target }: MessageEvent<Result>) => {
@@ -408,7 +463,12 @@ async function initialize() {
     };
     worker.onerror = (event) => {
       if (event.target !== worker) return;
-      showResult({ error: 'Unable to compile. Check the browser console for details.' });
+      showResult({
+        error: event.message || 'Unable to compile. Check the browser console for details.',
+      });
+    };
+    worker.onmessageerror = (event) => {
+      if (event.target === worker) showResult({ error: 'Unable to read the compiler output.' });
     };
     worker.postMessage({
       filename: filename.textContent,
@@ -421,9 +481,7 @@ async function initialize() {
     clearTimeout(timer);
     worker?.terminate();
     worker = undefined;
-    updateOutput();
-    status.dataset.state = 'pending';
-    status.textContent = 'Compiling…';
+    showResult();
 
     if (delay) timer = setTimeout(compile, delay);
     else compile();

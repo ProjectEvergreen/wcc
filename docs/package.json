@@ -13,6 +13,7 @@
     "lint:css:staged": "stylelint"
   },
   "dependencies": {
+    "@jridgewell/trace-mapping": "^0.3.31",
     "acorn": "^8.14.0",
     "geist": "^1.2.0",
     "htmlfy": "^1.1.0",

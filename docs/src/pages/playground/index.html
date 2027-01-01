@@ -172,7 +172,14 @@
               <span>Copy</span>
             </button>
           </div>
-          <div id="output-content" role="tabpanel" aria-labelledby="html-tab"></div>
+          <div id="output-content" role="tabpanel" aria-labelledby="html-tab">
+            <div id="compile-error" hidden>
+              <h2></h2>
+              <p></p>
+              <button id="error-location" type="button" title="Go to error in source"></button>
+            </div>
+            <div id="output-editor"></div>
+          </div>
           <p class="editor-status" id="playground-status" role="status">Loading editor…</p>
         </section>
       </div>
