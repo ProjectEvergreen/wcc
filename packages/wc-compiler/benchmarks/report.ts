@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 const metrics = ['js', 'html', 'gzip'] as const;
 const entries = ['renderToString', 'renderFromHTML'] as const;
-const LARGE_INCREASE_BYTES = 100;
+const LARGE_BUNDLE_INCREASE_PERCENT = 1;
+const LARGE_OUTPUT_INCREASE_BYTES = 100;
 
 export type Sizes = Record<(typeof metrics)[number], number>;
 type BundleSizes = Record<(typeof entries)[number], { initial: number; total: number }>;
@@ -20,7 +21,7 @@ function total(sizes: Sizes[]) {
   return sum;
 }
 
-function cell(after: number, before?: number | null) {
+function cell(after: number, before: number | null | undefined, kind: 'bundle' | 'output') {
   const bytes = `${after.toLocaleString('en-US')} B`;
 
   if (before === null) return `N/A → ${bytes}`;
@@ -28,9 +29,21 @@ function cell(after: number, before?: number | null) {
   if (before === after) return `⚪ ${bytes}`;
 
   const diff = after - before;
-  const indicator = diff < 0 ? '🟢' : diff < LARGE_INCREASE_BYTES ? '🟡' : '🔴';
+  const change = before ? (100 * diff) / before : undefined;
+  const largeIncrease =
+    kind === 'bundle'
+      ? change === undefined || change >= LARGE_BUNDLE_INCREASE_PERCENT
+      : diff >= LARGE_OUTPUT_INCREASE_BYTES;
+  const indicator = diff < 0 ? '🟢' : largeIncrease ? '🔴' : '🟡';
   const sign = diff > 0 ? '+' : '';
-  const percent = before ? ` (${sign}${((100 * diff) / before).toFixed(2)}%)` : '';
+  let percent = '';
+  if (change !== undefined) {
+    const rounded = change.toFixed(2);
+    // Avoid displaying a yellow increase just below the threshold as +1.00%.
+    const roundsUp =
+      kind === 'bundle' && !largeIncrease && Number(rounded) === LARGE_BUNDLE_INCREASE_PERCENT;
+    percent = roundsUp ? ` (<${LARGE_BUNDLE_INCREASE_PERCENT}%)` : ` (${sign}${rounded}%)`;
+  }
 
   return `${before.toLocaleString('en-US')} → ${bytes}<br>${indicator} ${sign}${diff.toLocaleString('en-US')} B${percent}`;
 }
@@ -40,7 +53,9 @@ function table(rows: Row[]) {
     '| Fixture | JavaScript | HTML | Gzip |',
     '| :--- | ---: | ---: | ---: |',
     ...rows.map(({ name, before, after }) => {
-      const cells = metrics.map((key) => cell(after[key], before === null ? null : before?.[key]));
+      const cells = metrics.map((key) =>
+        cell(after[key], before === null ? null : before?.[key], 'output'),
+      );
       return `| ${name} | ${cells.join(' | ')} |`;
     }),
   ].join('\n');
@@ -67,14 +82,28 @@ export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) 
       '| Entry | Initial | Total |',
       '| :--- | ---: | ---: |',
       ...entries.map((entry) => {
-        const initial = cell(after[entry].initial, before?.[entry].initial);
-        const total = cell(after[entry].total, before?.[entry].total);
+        const initial = cell(after[entry].initial, before?.[entry].initial, 'bundle');
+        const total = cell(after[entry].total, before?.[entry].total, 'bundle');
         return `| \`${entry}\` | ${initial} | ${total} |`;
       }),
     ].join('\n'),
     'Each entry is bundled separately. Initial includes static imports. Total also includes lazy-loaded chunks.',
-    '#### Generated output',
   ];
+
+  if (
+    before &&
+    entries.some(
+      (entry) =>
+        after[entry].initial > before[entry].initial || after[entry].total > before[entry].total,
+    )
+  ) {
+    sections.push(
+      '> New compiler logic can increase bundle size. Check whether the extra bytes are proportional to the change. ' +
+        'If **Initial** grows sharply while **Total** barely changes, check for dependencies that now load eagerly.',
+    );
+  }
+
+  sections.push('#### Generated output');
 
   if (available.length) {
     if (comparison) {
@@ -109,7 +138,11 @@ export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) 
 
   if (comparison) {
     sections.push(
-      `⚪ Unchanged · 🟢 Decrease · 🟡 +1–${LARGE_INCREASE_BYTES - 1} B · 🔴 +${LARGE_INCREASE_BYTES} B or more`,
+      '⚪ Unchanged · 🟢 Decrease · Size increases are informational.',
+      [
+        `- **Compiler bundle** · 🟡 Increase under ${LARGE_BUNDLE_INCREASE_PERCENT}% · 🔴 ${LARGE_BUNDLE_INCREASE_PERCENT}% or more`,
+        `- **Generated output** · 🟡 +1–${LARGE_OUTPUT_INCREASE_BYTES - 1} B · 🔴 +${LARGE_OUTPUT_INCREASE_BYTES} B or more`,
+      ].join('\n'),
     );
   }
 
