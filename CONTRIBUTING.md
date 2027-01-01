@@ -62,7 +62,7 @@ We write tests in TypeScript and use [Node's test runner](https://nodejs.org/api
 
 - Add `<case>/<case>.spec.ts` under [test/cases/](./packages/wc-compiler/test/cases/) so the [test globs](./packages/wc-compiler/package.json) pick it up. Put inputs in `src/` and expected output in `fixtures/` where applicable. Keep inputs in the format you're testing.
 - Choose the directory name based on the inputs. JSX and TSX cases need custom Node loaders, so prefix their directories with `jsx-` or `tsx-` (e.g. `jsx-fragments` or `tsx-shadow-dom`). Use a plain name like `attributes` for a standard case.
-- `pnpm test` skips directories matching `jsx*`, `ts*` (including `tsx*`) or `custom-extension`. Use `pnpm run test:jsx` to run every spec with the [JSX, TSX and CSS loaders](./packages/wc-compiler/test-register.ts).
+- `pnpm test` and `pnpm run test:tdd` skip `jsx*`, `tsx*` and `custom-extension` directories. Use `pnpm run test:jsx` to run every spec with the [JSX, TSX and CSS loaders](./packages/wc-compiler/test-register.ts).
 
 ## Compiler Stats
 
