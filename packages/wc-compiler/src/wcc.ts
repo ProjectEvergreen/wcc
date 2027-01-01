@@ -32,6 +32,8 @@ export interface RenderFromSourceOptions {
   baseURL?: URL;
   /** Exact specifier-to-URL mappings for imports in the source entry. */
   importMap?: Record<string, string>;
+  /** Called once with the entry's JavaScript before import resolution and execution. */
+  onCompile?: (javascript: string) => void;
   wrappingEntryTag?: boolean;
   props?: unknown;
 }
@@ -385,11 +387,13 @@ async function renderFromSource(
     extension = 'js',
     baseURL,
     importMap,
+    onCompile,
     wrappingEntryTag = true,
     props,
   }: RenderFromSourceOptions = {},
 ): Promise<RenderResult> {
   const javascript = await transformModule(extension, source);
+  onCompile?.(javascript);
   const entry = createSourceModule(javascript, { baseURL, importMap });
   return renderEntry(entry, wrappingEntryTag, props);
 }

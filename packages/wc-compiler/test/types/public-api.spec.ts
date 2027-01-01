@@ -49,9 +49,11 @@ describe('Published TypeScript declarations', function () {
       await fromHtml('<div></div>');
       await fromHtml('<div></div>', undefined);
       const fromSource: RenderFromSource = renderFromSource;
+      let compiledSource: string | undefined;
       const options: RenderFromSourceOptions = {
         extension: 'tsx', baseURL: new URL('file:///components/'), wrappingEntryTag: false, props: { name: 'World' },
         importMap: { 'wc-compiler/effect': 'https://example.com/worker.js' },
+        onCompile(code) { compiledSource = code; },
       };
       const rendered = await fromSource('export default class Greeting extends HTMLElement {}', options);
       const output: string | undefined = rendered.html;

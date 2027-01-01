@@ -23,7 +23,7 @@ function sourcePosition(
   // Once JSX has been emitted, its generated helpers have no source mapping.
   if (jsx && javascript !== undefined) return;
 
-  // Recreate the Sucrase pass used by compileSource or WCC's JSX parser.
+  // Recreate WCC's Sucrase pass for TypeScript or JSX.
   // Only pay for a source map when Acorn rejects the transformed input.
   const { sourceMap } = transform(file.source, {
     ...(jsx ? jsxOptions : typescriptOptions),

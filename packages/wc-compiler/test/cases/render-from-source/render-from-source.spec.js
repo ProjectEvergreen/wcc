@@ -66,6 +66,7 @@ describe('renderFromSource', function () {
   });
 
   it('initializes Signals and resolves the effect import only for execution', async function () {
+    const compiled = [];
     const { html, metadata } = await renderFromSource(
       `
         export const inferredObservability = true;
@@ -79,11 +80,12 @@ describe('renderFromSource', function () {
         }
         customElements.define('source-counter', Counter);
       `,
-      { extension: 'jsx' },
+      { extension: 'jsx', onCompile: (code) => compiled.push(code) },
     );
 
     expect(html).to.contain('>3</span>');
     expect(metadata['source-counter'].source).to.contain('wc-compiler/effect');
+    expect(compiled).to.deep.equal([metadata['source-counter'].source]);
   });
 
   it('uses the base URL for nested elements and preserves module specifiers in output', async function () {
@@ -136,12 +138,41 @@ describe('renderFromSource', function () {
     expect(metadata['source-badge'].isEntry).to.equal(true);
   });
 
-  it('rejects when the compiled module throws', async function () {
+  it('provides compiled JavaScript even when the module throws', async function () {
+    let javascript;
     await rejects(
       renderFromSource('const message: string = "oops"; throw new Error(message);', {
         extension: 'ts',
+        onCompile(code) {
+          javascript = code;
+        },
       }),
       /oops/,
+    );
+    expect(javascript).to.include('throw new Error(message)').and.not.include(': string');
+  });
+
+  it('does not call onCompile when transformation fails', async function () {
+    const compiled = [];
+    await rejects(
+      renderFromSource('const value: string = ;', {
+        extension: 'ts',
+        onCompile: (code) => compiled.push(code),
+      }),
+      SyntaxError,
+    );
+    expect(compiled).to.be.empty;
+  });
+
+  it('stops before executing the module if onCompile throws', async function () {
+    const error = new Error('Compilation callback failed');
+    await rejects(
+      renderFromSource('throw new Error("Module executed");', {
+        onCompile() {
+          throw error;
+        },
+      }),
+      (cause) => cause === error,
     );
   });
 
@@ -165,7 +196,13 @@ describe('renderFromSource', function () {
   });
 
   it('explains how to resolve relative imports without a base URL', async function () {
-    await rejects(renderFromSource("import './badge.js';"), /baseURL.*badge\.js/);
+    const compiled = [];
+    const module = "import './badge.js';";
+    await rejects(
+      renderFromSource(module, { onCompile: (code) => compiled.push(code) }),
+      /baseURL.*badge\.js/,
+    );
+    expect(compiled).to.deep.equal([module]);
   });
 
   it('returns undefined HTML and empty metadata for a module with no component', async function () {
