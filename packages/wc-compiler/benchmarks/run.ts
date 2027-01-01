@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { measureBundle } from './bundle.ts';
+import { measureBundles } from './bundle.ts';
 import { formatReport, type Sizes } from './report.ts';
 
 const {
@@ -73,8 +73,8 @@ try {
   rmSync(output, { recursive: true, force: true });
 
   const bundle = {
-    before: baseline ? await measureBundle(baseline) : undefined,
-    after: await measureBundle(current),
+    before: baseline ? await measureBundles(baseline) : undefined,
+    after: await measureBundles(current),
   };
   const rows = names.map((name) => {
     const after = measure(current, 'current', name);

@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import { build } from 'rolldown';
 
-export async function measureBundle(directory: string) {
+// Build each consumer separately so Rolldown can tree-shake the other renderer.
+export async function measureBundles(directory: string) {
+  return {
+    renderToString: await measureBundle(directory, './consumers/render-to-string.ts'),
+    renderFromHTML: await measureBundle(directory, './consumers/render-from-html.ts'),
+  };
+}
+
+async function measureBundle(directory: string, input: string) {
   // Each copy of the consumer resolves wc-compiler from its own revision.
   const { output } = await build({
     cwd: directory,
-    input: './consumer.js',
+    input,
     platform: 'node',
     transform: { target: 'node24' },
     output: { format: 'esm', codeSplitting: true, minify: true },
@@ -18,7 +26,7 @@ export async function measureBundle(directory: string) {
 
   const chunks = output.filter((item) => item.type === 'chunk');
   const entry = chunks.find((chunk) => chunk.isEntry);
-  assert(entry, 'Missing compiler bundle entry');
+  assert(entry, `Missing compiler bundle entry for ${input}`);
 
   // Follow static imports only, counting shared chunks once and skipping Node built-ins.
   const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));

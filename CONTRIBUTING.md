@@ -60,7 +60,7 @@ For VS Code users, install the [Oxc extension](https://marketplace.visualstudio.
 
 Compiler Stats tracks the size of WCC itself and the output it generates for JS, TS, JSX, and TSX components.
 
-**Compiler bundle** measures a [consumer](./packages/wc-compiler/benchmarks/consumer.js) that re-exports `renderToString` from `wc-compiler`. Both revisions use the same version of Rolldown to produce minified ESM for Node 24 with code splitting. **Initial** counts the entry and all statically imported chunks once. **Total** also includes lazy-loaded chunks. An increase in initial size with little change in total size can indicate that a dependency started loading eagerly.
+**Compiler bundle** measures `renderToString` and `renderFromHTML` independently. Each [consumer](./packages/wc-compiler/benchmarks/consumers/) re-exports one API from `wc-compiler` so Rolldown can remove unused exports. Both revisions use the same version of Rolldown to produce minified ESM for Node 24 with code splitting. **Initial** counts the entry and all statically imported chunks once. **Total** also includes lazy-loaded chunks. The rows share dependencies, so their sizes overlap.
 
 **Generated output** shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes for each fixture. Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
 

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 
 const metrics = ['js', 'html', 'gzip'] as const;
+const entries = ['renderToString', 'renderFromHTML'] as const;
 const LARGE_INCREASE_BYTES = 100;
 
 export type Sizes = Record<(typeof metrics)[number], number>;
-type BundleSizes = { initial: number; total: number };
+type BundleSizes = Record<(typeof entries)[number], { initial: number; total: number }>;
 type Bundle = { before?: BundleSizes; after: BundleSizes };
 // A standalone run omits before. A failed baseline render sets it to null.
 type Row = { name: string; before?: Sizes | null; after: Sizes };
@@ -65,9 +66,13 @@ export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) 
     [
       '| Entry | Initial | Total |',
       '| :--- | ---: | ---: |',
-      `| \`renderToString\` | ${cell(after.initial, before?.initial)} | ${cell(after.total, before?.total)} |`,
+      ...entries.map((entry) => {
+        const initial = cell(after[entry].initial, before?.[entry].initial);
+        const total = cell(after[entry].total, before?.[entry].total);
+        return `| \`${entry}\` | ${initial} | ${total} |`;
+      }),
     ].join('\n'),
-    'Initial includes static imports. Total also includes lazy-loaded chunks.',
+    'Each entry is bundled separately. Initial includes static imports. Total also includes lazy-loaded chunks.',
     '#### Generated output',
   ];
 
@@ -127,10 +132,13 @@ export function parseComparison(json: string) {
   assert(Array.isArray(rows) && rows.length > 0 && rows.length <= 100);
 
   assert(bundle?.before && bundle.after, 'Missing compiler bundle measurements');
-  for (const size of [bundle.before, bundle.after]) {
-    validateBytes(size.initial);
-    validateBytes(size.total);
-    assert(size.initial <= size.total);
+  for (const entry of entries) {
+    for (const size of [bundle.before[entry], bundle.after[entry]]) {
+      assert(size, `Missing bundle measurements for ${entry}`);
+      validateBytes(size.initial);
+      validateBytes(size.total);
+      assert(size.initial <= size.total);
+    }
   }
 
   for (const { name, before, after } of rows) {
