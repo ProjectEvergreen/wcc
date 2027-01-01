@@ -14,15 +14,9 @@ export type Metadata = {
     moduleURL: URL;
     isEntry: boolean;
     source: string;
+    hydrate?: string;
   };
 };
-
-// Rendering tracks additional implementation details without adding public types.
-type ComponentDefinition = Metadata[string] & {
-  url: URL;
-  hydrate?: string;
-};
-type Definitions = Record<string, ComponentDefinition>;
 
 interface RenderResult {
   html: string | undefined;
@@ -86,10 +80,7 @@ function isCustomElementDefinitionNode(
   );
 }
 
-async function renderComponentRoots<T extends SsrNode>(
-  tree: T,
-  definitions: Definitions,
-): Promise<T> {
+async function renderComponentRoots<T extends SsrNode>(tree: T, definitions: Metadata): Promise<T> {
   for (const node of tree.childNodes ?? []) {
     if (node.tagName && node.tagName.indexOf('-') > 0) {
       const { tagName } = node;
@@ -184,7 +175,7 @@ async function analyzeModule(moduleURL: URL) {
  */
 async function registerDependencies(
   moduleURL: URL,
-  definitions: Definitions,
+  definitions: Metadata,
   visited = new Set<string>(),
 ): Promise<URL[]> {
   if (visited.has(moduleURL.href)) return [];
@@ -202,7 +193,6 @@ async function registerDependencies(
         instanceName: dependency.instanceName,
         moduleURL,
         source,
-        url: moduleURL,
         isEntry: false,
       };
     }
@@ -210,7 +200,7 @@ async function registerDependencies(
   return imports;
 }
 
-function markEntryModules(definitions: Definitions, urls: URL[]): void {
+function markEntryModules(definitions: Metadata, urls: URL[]): void {
   const entries = new Set(urls.map((url) => url.href));
 
   for (const definition of Object.values(definitions)) {
@@ -253,7 +243,7 @@ async function renderToString(
   wrappingEntryTag = true,
   props: unknown = {},
 ): Promise<RenderResult> {
-  const definitions: Definitions = {};
+  const definitions: Metadata = {};
   const imports = await registerDependencies(elementURL, definitions);
   const component = (await import(elementURL.href)) as ComponentModule;
   const root = component.default;
@@ -307,7 +297,7 @@ async function renderToString(
 }
 
 async function renderFromHTML(html: string, elements: URL[] = []): Promise<HtmlRenderResult> {
-  const definitions: Definitions = {};
+  const definitions: Metadata = {};
   const visited = new Set<string>();
 
   for (const url of elements) {
