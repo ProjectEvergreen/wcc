@@ -1,15 +1,23 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import 'wc-compiler/register';
-import { renderToString } from 'wc-compiler';
+import * as compiler from 'wc-compiler';
+import type { RenderFromSourceOptions } from 'wc-compiler';
 
-const [fixture, output, revision] = process.argv.slice(2);
+const [fixture, output, revision, api] = process.argv.slice(2);
 
 async function renderFixture() {
   try {
-    const result = await renderToString(pathToFileURL(fixture));
+    const url = pathToFileURL(fixture);
+    const result =
+      api === 'renderFromSource'
+        ? await compiler.renderFromSource(readFileSync(fixture, 'utf8'), {
+            extension: parse(fixture).ext.slice(1) as RenderFromSourceOptions['extension'],
+            baseURL: url,
+          })
+        : await compiler.renderToString(url);
 
     if (result.html === undefined || !Object.keys(result.metadata).length) {
       throw new Error('Missing compiler output');
@@ -42,7 +50,8 @@ async function measure() {
   let index = 0;
 
   for (const [url, source] of modules) {
-    const { name } = parse(fileURLToPath(url));
+    // In-memory entries have a data URL. Use the fixture name for their artifact.
+    const { name } = parse(url.startsWith('data:') ? fixture : fileURLToPath(url));
 
     writeFileSync(join(output, `${index++}-${name}.js`), source);
 
