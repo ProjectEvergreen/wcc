@@ -1,5 +1,9 @@
 import { originalPositionFor, TraceMap } from '@jridgewell/trace-mapping';
 import { transform } from 'sucrase';
+import {
+  jsxOptions,
+  typescriptOptions,
+} from '../../../../packages/wc-compiler/src/sucrase-options.ts';
 import type { PlaygroundFile } from './repl.ts';
 
 function sourcePosition(
@@ -22,8 +26,7 @@ function sourcePosition(
   // Recreate the Sucrase pass used by compileSource or WCC's JSX parser.
   // Only pay for a source map when Acorn rejects the transformed input.
   const { sourceMap } = transform(file.source, {
-    transforms: jsx ? ['typescript', 'jsx'] : ['typescript'],
-    jsxRuntime: 'preserve',
+    ...(jsx ? jsxOptions : typescriptOptions),
     filePath: file.filename,
     sourceMapOptions: { compiledFilename: 'output.js' },
   });

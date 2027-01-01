@@ -1,6 +1,6 @@
 render() {
-  const $$escapeHtml = _nullishCoalesce(this.getAttribute('greeting'), () => 'Hello');
-  const $$template = _nullishCoalesce(this.getAttribute('name'), () => 'World');
+  const $$escapeHtml = this.getAttribute('greeting') ?? 'Hello';
+  const $$template = this.getAttribute('name') ?? 'World';
   const $$template_ = document.createElement('template');
   $$template_.innerHTML = `<section title="${ShadowDomEscapeHelper.$$escapeHtml_(`${$$template}`, true)}">
         <p>

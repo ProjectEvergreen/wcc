@@ -38,16 +38,16 @@ render() {
         ${Conditions.$$wccChild(active && $$wccMarkup(`<button id="logical-handler" data-wcc-ev-52de89b84177-0="${$evRegister([['click', () => this.#select(user.id)]])}">
             Logical
           </button>`))}
-        ${Conditions.$$wccChild(_nullishCoalesce(fallback, () => $$wccMarkup(`<button id="nullish-handler" data-wcc-ev-52de89b84177-0="${$evRegister([['click', event => this.#reset(event)]])}">
+        ${Conditions.$$wccChild(fallback ?? $$wccMarkup(`<button id="nullish-handler" data-wcc-ev-52de89b84177-0="${$evRegister([['click', event => this.#reset(event)]])}">
             Fallback
-          </button>`)))}
+          </button>`))}
         <button id="static-handler" data-wcc-ev-52de89b84177-0="${$evRegister([['click', () => this.#select(user.id)]])}">
           Static button
         </button>
         <p id="ternary">${Conditions.$$wccChild(active ? $$wccMarkup(`<b>${Conditions.$$wccChild(this.#label)}</b>`) : $$wccMarkup(`<i>Inactive</i>`))}</p>
         <p id="and">${Conditions.$$wccChild(active && $$wccMarkup(`<span>Active</span>`))}</p>
         <p id="or">${Conditions.$$wccChild(active || $$wccMarkup(`<span>Fallback</span>`))}</p>
-        <p id="nullish">${Conditions.$$wccChild(_nullishCoalesce(fallback, () => $$wccMarkup(`<span>Nullish</span>`)))}</p>
+        <p id="nullish">${Conditions.$$wccChild(fallback ?? $$wccMarkup(`<span>Nullish</span>`))}</p>
         <p id="zero">${Conditions.$$wccChild(0 && $$wccMarkup(`<span>Unused</span>`))}</p>
         <p id="empty">${Conditions.$$wccChild(active ? null : false)}</p>
         <p id="saved">
