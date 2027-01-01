@@ -22,6 +22,9 @@ import { JSDOM } from 'jsdom';
 import { renderFromHTML, renderToString } from 'wc-compiler';
 import type { Metadata } from 'wc-compiler';
 
+// TypeScript's CustomElementConstructor omits observedAttributes.
+// These tests also check for WCC's generated static parseAttribute helper.
+// https://github.com/microsoft/TypeScript-DOM-lib-generator/issues/1338
 type Component = CustomElementConstructor & {
   observedAttributes?: string[];
   parseAttribute?: unknown;

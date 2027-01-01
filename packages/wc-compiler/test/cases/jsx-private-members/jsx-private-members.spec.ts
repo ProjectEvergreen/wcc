@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
+// WCC keeps RenderResult internal, so derive the type shared by the before hook and tests.
 type RenderResult = Awaited<ReturnType<typeof renderToString>>;
 
 const compact = (source: string) => source.replace(/\s+/g, '');

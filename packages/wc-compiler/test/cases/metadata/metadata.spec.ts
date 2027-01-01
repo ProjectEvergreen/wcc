@@ -23,6 +23,8 @@ import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Metadata graph';
+  // TODO: WCC tracks hydration hints internally but omits them from the public Metadata type.
+  // https://github.com/ProjectEvergreen/wcc/issues/390
   let assetMetadata: Record<string, Metadata[string] & { hydrate?: string }>;
 
   before(async function () {
