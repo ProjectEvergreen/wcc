@@ -7,6 +7,7 @@
     "lint": "pnpm run lint:js && pnpm run lint:ls && pnpm run lint:css",
     "lint:js": "oxlint",
     "lint:ls": "ls-lint",
+    "lint:css": "pnpm -r run lint:css",
     "commit": "cz",
     "commit:lint": "commitlint --last --verbose",
     "commit:edit": "commitlint --edit $1",
@@ -27,7 +28,6 @@
     "docs:serve": "pnpm --filter docs run serve",
     "test:docs": "pnpm --filter docs run test",
     "test:docs:tdd": "pnpm --filter docs run test:watch",
-    "lint:css": "pnpm --filter docs run lint:css",
     "check:types": "tsc && pnpm -r run check:types"
   },
   "devDependencies": {
