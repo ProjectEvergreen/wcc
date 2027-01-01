@@ -1,5 +1,5 @@
 ls:
-  .spec.js: kebabcase
+  .spec.ts: kebabcase
   .config.js: kebabcase
   .js: kebabcase
   .ts: kebabcase
