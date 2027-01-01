@@ -22,7 +22,7 @@ import { renderFromHTML, renderToString, type Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Metadata graph';
-  let assetMetadata: Metadata;
+  let assetMetadata: Record<string, Metadata[string] & { hydrate?: string }>;
 
   before(async function () {
     const { metadata } = await renderToString(new URL('./src/pages/index.js', import.meta.url));
@@ -45,7 +45,7 @@ describe('Run WCC For ', function () {
 
     it('should return the footer module with a hydrate hint', function () {
       const hydrateScripts = Object.entries(assetMetadata).filter(
-        (asset) => 'hydrate' in asset[1] && asset[1].hydrate === 'lazy',
+        (asset) => asset[1].hydrate === 'lazy',
       );
 
       assert.equal(hydrateScripts[0][0], 'wcc-footer');

@@ -106,8 +106,7 @@ describe('Run WCC For ', function () {
 
       // <span id="one-deep" data-count={count.get()}>Top level count is {count.get()}</span>
       it('should have the expected value for the nested count signal', () => {
-        const span = dom.window.document.querySelector('wcc-counter-tsx span#one-deep');
-        assert.ok(span);
+        const span = dom.window.document.querySelector('wcc-counter-tsx span#one-deep')!;
 
         assert.equal(span.textContent.trim(), 'Top level count is 0');
         assert.equal(span.getAttribute('data-count'), '0');
@@ -117,24 +116,21 @@ describe('Run WCC For ', function () {
       it('should have the expected value for the nested count signal', () => {
         const span = dom.window.document.querySelector(
           'wcc-counter-tsx span#two-deep span[class="red"]',
-        );
-        assert.ok(span);
+        )!;
 
         assert.equal(span.textContent.trim(), '0');
       });
 
       // <span id="three-deep">Parity is: {parity.get()}</span>
       it('should have the expected value for a signal used in another tag with the same name', () => {
-        const span = dom.window.document.querySelector('wcc-counter-tsx span#three-deep');
-        assert.ok(span);
+        const span = dom.window.document.querySelector('wcc-counter-tsx span#three-deep')!;
 
         assert.equal(span.textContent.trim(), 'Parity is: even');
       });
 
       // <span id="non-reactive">Just some non-reactive text</span>
       it('should have the expected static content for a non-reactive element that has the same tag as another reactive tag', () => {
-        const span = dom.window.document.querySelector('wcc-counter-tsx span#non-reactive');
-        assert.ok(span);
+        const span = dom.window.document.querySelector('wcc-counter-tsx span#non-reactive')!;
 
         assert.equal(span.textContent, 'Just some static text');
       });
@@ -212,16 +208,14 @@ describe('Run WCC For ', function () {
 
       // <h3>Hello {name.get()} 👋</h3>
       it('should have the expected value for a top level tag with reactive content', () => {
-        const heading = dom.window.document.querySelector('wcc-greeting-jsx h3');
-        assert.ok(heading);
+        const heading = dom.window.document.querySelector('wcc-greeting-jsx h3')!;
 
         assert.equal(heading.textContent.trim(), 'Hello World 👋');
       });
 
       // <h3 data-name={name.get()}>Hello {name.get()} 👋</h3>
       it('should have the expected value for a top level tag with reactive attributes', () => {
-        const heading = dom.window.document.querySelector('wcc-greeting-jsx h3');
-        assert.ok(heading);
+        const heading = dom.window.document.querySelector('wcc-greeting-jsx h3')!;
 
         assert.equal(heading.getAttribute('data-name'), 'World');
       });
@@ -241,7 +235,7 @@ describe('Run WCC For ', function () {
         assert.ok(!source.includes('$$tmpl'));
         assert.ok(!source.includes('$eff'));
         assert.ok(!source.includes(effectImport));
-        assert.ok(html?.includes('Hello World 👋'));
+        assert.ok(html!.includes('Hello World 👋'));
       });
     });
 

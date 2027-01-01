@@ -149,7 +149,7 @@ describe('Run WCC ', function () {
 
       it('should have the expected <title> tag the page', function () {
         assert.equal(dom.window.document.querySelectorAll('html').length, 1);
-        assert.equal(dom.window.document.querySelector('title')?.textContent, 'WCC');
+        assert.equal(dom.window.document.querySelector('title')!.textContent, 'WCC');
       });
 
       it('should have the expected <head> tag the page', function () {
@@ -161,7 +161,7 @@ describe('Run WCC ', function () {
       });
 
       it('should have the expected static content for the page', function () {
-        assert.equal(dom.window.document.querySelector('h1')?.textContent, 'Home Page');
+        assert.equal(dom.window.document.querySelector('h1')!.textContent, 'Home Page');
       });
     });
 
@@ -180,9 +180,9 @@ describe('Run WCC ', function () {
       });
 
       it('should have expected content within the <header> tag', function () {
-        const content = headerContentsDom.window.document.querySelector('header a h4')?.textContent;
+        const content = headerContentsDom.window.document.querySelector('header a h4')!.textContent;
 
-        assert.ok(content?.includes(TITLE));
+        assert.ok(content.includes(TITLE));
       });
 
       describe('nested navigation element', function () {

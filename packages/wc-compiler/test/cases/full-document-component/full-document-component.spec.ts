@@ -20,8 +20,7 @@ describe('Run WCC For ', function () {
 
   before(async function () {
     const { html } = await renderToString(new URL('./src/index.js', import.meta.url));
-    assert.ok(html !== undefined);
-    renderedContent = html.replace(/\s+/g, '');
+    renderedContent = html!.replace(/\s+/g, '');
   });
 
   describe(LABEL, function () {

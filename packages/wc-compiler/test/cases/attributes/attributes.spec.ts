@@ -38,7 +38,7 @@ describe('Run WCC For ', function () {
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        assert.equal(dom.window.document.querySelector('h1')?.textContent, 'Counter');
+        assert.equal(dom.window.document.querySelector('h1')!.textContent, 'Counter');
       });
     });
 
@@ -57,7 +57,7 @@ describe('Run WCC For ', function () {
       });
 
       it('should have a <span> with the value of the attribute as its text content', function () {
-        const count = counterContentsDom.window.document.querySelector('span#count')?.textContent;
+        const count = counterContentsDom.window.document.querySelector('span#count')!.textContent;
 
         assert.equal(count, '5');
       });

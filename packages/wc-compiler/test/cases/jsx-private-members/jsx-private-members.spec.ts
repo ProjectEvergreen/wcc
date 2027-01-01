@@ -26,12 +26,12 @@ describe('JSX private members and event listeners', () => {
     const document = new JSDOM(counter.html).window.document;
 
     assert.equal(
-      document.querySelector('section')?.getAttribute('title'),
+      document.querySelector('section')!.getAttribute('title'),
       'Private <counter> & "label"',
     );
-    assert.equal(document.querySelector('p')?.textContent, 'Count: 0');
+    assert.equal(document.querySelector('p')!.textContent, 'Count: 0');
     assert.equal(document.querySelectorAll('p')[1].textContent, 'Value: 0');
-    assert.equal(document.querySelector('#title')?.textContent, 'Private <counter> & "label"');
+    assert.equal(document.querySelector('#title')!.textContent, 'Private <counter> & "label"');
 
     assert.ok(source.includes('PrivateCounter.$$wccChild(this.#getTitle())'));
     assert.ok(source.includes('PrivateCounter.$$wccChild(PrivateCounter.#format(this.#count))'));
@@ -69,7 +69,7 @@ describe('JSX private members and event listeners', () => {
     assert.ok(source.indexOf('this.shadowRoot.innerHTML =') < source.indexOf('const $evRoot0 ='));
 
     assert.equal(
-      document.querySelector('template')?.content.querySelector('h1')?.textContent.trim(),
+      document.querySelector('template')!.content.querySelector('h1')!.textContent.trim(),
       'Hello',
     );
   });
@@ -103,9 +103,9 @@ describe('JSX private members and event listeners', () => {
     );
     assert.ok(source.includes('PrivateSignals.$$tmpl2(this.count.get())'));
 
-    assert.equal(document.querySelector('span')?.textContent, 'Alias: 0');
-    assert.equal(document.querySelector('p')?.textContent, 'Direct: 0');
-    assert.equal(document.querySelector('section')?.getAttribute('title'), 'even');
+    assert.equal(document.querySelector('span')!.textContent, 'Alias: 0');
+    assert.equal(document.querySelector('p')!.textContent, 'Direct: 0');
+    assert.equal(document.querySelector('section')!.getAttribute('title'), 'even');
   });
 
   it('should infer effects for direct private signal reads', () => {

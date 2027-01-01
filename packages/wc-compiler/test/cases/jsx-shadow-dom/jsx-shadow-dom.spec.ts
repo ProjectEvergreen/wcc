@@ -43,7 +43,7 @@ describe('Run WCC For ', function () {
 
       describe('Declarative Shadow DOM (<template> tag)', () => {
         it('should handle a this expression', () => {
-          assert.ok(heading);
+          assert.notEqual(heading, null);
         });
       });
 
@@ -74,10 +74,8 @@ describe('Run WCC For ', function () {
 
       describe('Attribute Contents', () => {
         it('should handle a this expression', () => {
-          assert.ok(heading);
-          const wrapper = new JSDOM(heading.innerHTML);
-          const header = wrapper.window.document.querySelector('h1');
-          assert.ok(header);
+          const wrapper = new JSDOM(heading!.innerHTML);
+          const header = wrapper.window.document.querySelector('h1')!;
 
           assert.equal(header.textContent.trim(), 'Hello, World!');
         });

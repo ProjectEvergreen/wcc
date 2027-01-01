@@ -33,8 +33,8 @@ describe('Run WCC For ', function () {
     it('should have a serializable-ssr-component with an h2 tag with textContent equal to "Serializable Component with serializableShadowRoots"', function () {
       assert.equal(
         dom.window.document
-          .querySelector('serializable-ssr-component template[shadowrootmode="open"]')
-          ?.innerHTML.trim(),
+          .querySelector('serializable-ssr-component template[shadowrootmode="open"]')!
+          .innerHTML.trim(),
         '<h2>Serializable Component with serializableShadowRoots</h2>',
       );
     });
@@ -42,8 +42,8 @@ describe('Run WCC For ', function () {
     it('should have a serializable-non-ssr-component with no innerHTML', function () {
       assert.equal(
         dom.window.document
-          .querySelector('serializable-non-ssr-component template[shadowrootmode="open"]')
-          ?.innerHTML.trim(),
+          .querySelector('serializable-non-ssr-component template[shadowrootmode="open"]')!
+          .innerHTML.trim(),
         '',
       );
     });
@@ -51,8 +51,8 @@ describe('Run WCC For ', function () {
     it('should have an unserializable-ssr-component with no innerHTML', function () {
       assert.equal(
         dom.window.document
-          .querySelector('unserializable-ssr-component template[shadowrootmode="open"]')
-          ?.innerHTML.trim(),
+          .querySelector('unserializable-ssr-component template[shadowrootmode="open"]')!
+          .innerHTML.trim(),
         '',
       );
     });
@@ -60,8 +60,8 @@ describe('Run WCC For ', function () {
     it('should have an unserializable-non-ssr-component with no innerHTML', function () {
       assert.equal(
         dom.window.document
-          .querySelector('unserializable-non-ssr-component template[shadowrootmode="open"]')
-          ?.innerHTML.trim(),
+          .querySelector('unserializable-non-ssr-component template[shadowrootmode="open"]')!
+          .innerHTML.trim(),
         '',
       );
     });

@@ -31,7 +31,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have the expected static content for the page', function () {
-      assert.equal(dom.window.document.querySelector('h1')?.textContent, 'Home Page');
+      assert.equal(dom.window.document.querySelector('h1')!.textContent, 'Home Page');
     });
 
     it('should have a <header> tag within the document', function () {

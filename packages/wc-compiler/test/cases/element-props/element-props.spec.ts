@@ -30,7 +30,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a prop-receiver component with a heading tag with text content equal to "bar"', function () {
-      assert.equal(dom.window.document.querySelector('prop-receiver h2')?.textContent, 'bar');
+      assert.equal(dom.window.document.querySelector('prop-receiver h2')!.textContent, 'bar');
     });
   });
 });

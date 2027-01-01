@@ -24,7 +24,7 @@ describe('Run WCC For ', function () {
       const entry = new URL('./src/index.js', import.meta.url);
       const { html, metadata } = await renderToString(entry);
 
-      assert.ok(html?.includes('Compiled JavaScript parsed successfully'));
+      assert.ok(html!.includes('Compiled JavaScript parsed successfully'));
       assert.equal(metadata['wcc-compiled-javascript'].source, await readFile(entry, 'utf8'));
     });
   });

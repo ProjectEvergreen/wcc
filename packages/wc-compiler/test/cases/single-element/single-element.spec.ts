@@ -23,8 +23,7 @@ describe('Run WCC For ', function () {
   before(async function () {
     const { html } = await renderToString(new URL('./src/footer.js', import.meta.url));
 
-    assert.ok(html !== undefined);
-    rawHtml = html;
+    rawHtml = html!;
     dom = new JSDOM(html);
   });
 

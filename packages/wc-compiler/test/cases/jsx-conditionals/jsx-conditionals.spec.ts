@@ -31,22 +31,21 @@ describe('JSX conditionals', () => {
     // {active ? <b>{this.#label}</b> : <i>Inactive</i>}
     // {active && <span>Active</span>} {active || <span>Fallback</span>}
     it('renders the consequent and short-circuit children', () => {
-      assert.equal(document.querySelector('#ternary > b')?.textContent, '<selected> & text');
+      assert.equal(document.querySelector('#ternary > b')!.textContent, '<selected> & text');
       assert.equal(document.querySelector('#ternary selected'), null);
-      assert.equal(document.querySelector('#and > span')?.textContent, 'Active');
-      assert.equal(document.querySelector('#or')?.textContent, '');
+      assert.equal(document.querySelector('#and > span')!.textContent, 'Active');
+      assert.equal(document.querySelector('#or')!.textContent, '');
     });
 
     // const saved = active ? <em>Saved</em> : '<fallback>';
     // const heading = active => active ? <strong>Helper</strong> : null;
     // {saved} {heading(active)} {active ? <><b>First</b><i>Second</i></> : null}
     it('preserves JSX saved in variables, returned by helpers and grouped in fragments', () => {
-      assert.equal(document.querySelector('#saved > em')?.textContent, 'Saved');
-      assert.equal(document.querySelector('#saved > strong')?.textContent, 'Helper');
-      const fragment = document.querySelector('#fragment');
-      assert.ok(fragment);
+      assert.equal(document.querySelector('#saved > em')!.textContent, 'Saved');
+      assert.equal(document.querySelector('#saved > strong')!.textContent, 'Helper');
+
       assert.deepEqual(
-        [...fragment.children].map((child) => child.textContent),
+        [...document.querySelector('#fragment')!.children].map((child) => child.textContent),
         ['First', 'Second'],
       );
     });
@@ -54,34 +53,34 @@ describe('JSX conditionals', () => {
     // const fallback = this.getAttribute('fallback');
     // {fallback ?? <span>Nullish</span>} {0 && <span>Unused</span>} {active ? null : false}
     it('renders nullish fallbacks and zero while omitting empty conditional results', () => {
-      assert.equal(document.querySelector('#nullish > span')?.textContent, 'Nullish');
-      assert.equal(document.querySelector('#zero')?.textContent, '0');
-      assert.equal(document.querySelector('#empty')?.textContent, '');
+      assert.equal(document.querySelector('#nullish > span')!.textContent, 'Nullish');
+      assert.equal(document.querySelector('#zero')!.textContent, '0');
+      assert.equal(document.querySelector('#empty')!.textContent, '');
     });
 
     // let reads = 0; const read = () => ++reads;
     // {read() === 1 ? <span>{read()}</span> : fail()} {false && fail()} {true || fail()}
     it('evaluates the selected branch once and skips unselected expressions', () => {
-      assert.equal(document.querySelector('#lazy')?.textContent.trim(), '2');
-      assert.equal(document.querySelector('#reads')?.textContent, '2');
+      assert.equal(document.querySelector('#lazy')!.textContent.trim(), '2');
+      assert.equal(document.querySelector('#reads')!.textContent, '2');
     });
 
     // {true ? <p>Conditional sibling</p> : null}
     // <p title={this.#value.get()}>{this.#value.get()}</p>
     it('targets the reactive sibling independently of conditional sibling counts', () => {
-      const sibling = document.querySelector('#reactive-sibling');
-      assert.ok(sibling);
-      const marker = sibling
+      const marker = document
+        .querySelector('#reactive-sibling')!
         .getAttributeNames()
         .find((name) => name.startsWith('data-wcc-target-'));
-      assert.ok(typeof marker === 'string');
+      assert.equal(typeof marker, 'string');
+
       const selector = `[${marker}]`;
       expectOutput(source, 'connected-callback');
       expectOutput(source, 'root-lookup');
-      assert.equal(document.querySelector(selector)?.id, 'reactive-sibling');
-      assert.equal(document.querySelector(selector)?.getAttribute('title'), 'Reactive sibling');
+      assert.equal(document.querySelector(selector)!.id, 'reactive-sibling');
+      assert.equal(document.querySelector(selector)!.getAttribute('title'), 'Reactive sibling');
       assert.equal(
-        document.querySelector('#conditional-sibling')?.textContent,
+        document.querySelector('#conditional-sibling')!.textContent,
         'Conditional sibling',
       );
       assert.ok(!source.includes('p:nth-of-type'));
@@ -94,21 +93,19 @@ describe('JSX conditionals', () => {
     it('keeps captured locals and private handlers in render-scoped branch callbacks', () => {
       expectOutput(source, 'render');
       assert.equal(document.querySelectorAll('[onclick]').length, 0);
+
       const buttons = [
         'captured-handler',
         'private-handler',
         'logical-handler',
         'nullish-handler',
         'static-handler',
-      ].map((id) => {
-        const button = document.getElementById(id);
-        assert.ok(button);
-        return button;
-      });
+      ].map((id) => document.getElementById(id)!);
+
       const marker = buttons[0].getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
-      assert.ok(typeof marker === 'string');
+      assert.equal(typeof marker, 'string');
       assert.deepEqual(
-        buttons.map((button) => button.getAttribute(marker)),
+        buttons.map((button) => button.getAttribute(marker!)),
         ['0', '1', '2', '3', '4'],
       );
     });
@@ -127,19 +124,19 @@ describe('JSX conditionals', () => {
     // {active && <span>Active</span>} {active || <span>Fallback</span>}
     // {active ? <><b>First</b><i>Second</i></> : null} {active ? null : false}
     it('renders the alternate and logical fallback while omitting unselected JSX', () => {
-      assert.equal(document.querySelector('#ternary > i')?.textContent, 'Inactive');
-      assert.equal(document.querySelector('#and')?.textContent, '');
-      assert.equal(document.querySelector('#or > span')?.textContent, 'Fallback');
-      assert.equal(document.querySelector('#fragment')?.children.length, 0);
-      assert.equal(document.querySelector('#empty')?.textContent, '');
+      assert.equal(document.querySelector('#ternary > i')!.textContent, 'Inactive');
+      assert.equal(document.querySelector('#and')!.textContent, '');
+      assert.equal(document.querySelector('#or > span')!.textContent, 'Fallback');
+      assert.equal(document.querySelector('#fragment')!.children.length, 0);
+      assert.equal(document.querySelector('#empty')!.textContent, '');
     });
 
     // const saved = active ? <em>Saved</em> : '<fallback>';
     // const heading = active => active ? <strong>Helper</strong> : null;
     // {saved} {heading(active)} // Text fallback, no helper markup when active is false.
     it('escapes an ordinary fallback value and omits the helper result', () => {
-      assert.equal(document.querySelector('#saved')?.textContent.trim(), '<fallback>');
-      assert.equal(document.querySelector('#saved')?.children.length, 0);
+      assert.equal(document.querySelector('#saved')!.textContent.trim(), '<fallback>');
+      assert.equal(document.querySelector('#saved')!.children.length, 0);
     });
 
     // Unselected ternary/&& buttons register nothing; the ?? fallback and static button remain.
@@ -147,12 +144,13 @@ describe('JSX conditionals', () => {
       assert.equal(document.getElementById('captured-handler'), null);
       assert.equal(document.getElementById('private-handler'), null);
       assert.equal(document.getElementById('logical-handler'), null);
-      const fallback = document.getElementById('nullish-handler');
-      assert.ok(fallback);
+
+      const fallback = document.getElementById('nullish-handler')!;
+
       const marker = fallback.getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
-      assert.ok(typeof marker === 'string');
-      assert.equal(fallback.getAttribute(marker), '0');
-      assert.equal(document.getElementById('static-handler')?.getAttribute(marker), '1');
+      assert.equal(typeof marker, 'string');
+      assert.equal(fallback.getAttribute(marker!), '0');
+      assert.equal(document.getElementById('static-handler')!.getAttribute(marker!), '1');
     });
   });
 

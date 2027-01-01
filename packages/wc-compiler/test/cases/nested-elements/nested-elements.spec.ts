@@ -60,15 +60,15 @@ describe('Run WCC For ', function () {
       });
 
       it('should have expected content within the <footer> tag', function () {
-        const content = footerContentsDom.window.document.querySelector('footer h4 a')?.textContent;
+        const content = footerContentsDom.window.document.querySelector('footer h4 a')!.textContent;
 
-        assert.ok(content?.includes('My Blog'));
+        assert.ok(content.includes('My Blog'));
       });
     });
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        assert.equal(pageContentsDom.window.document.querySelector('h1')?.textContent, 'Home Page');
+        assert.equal(pageContentsDom.window.document.querySelector('h1')!.textContent, 'Home Page');
       });
     });
 
@@ -88,9 +88,9 @@ describe('Run WCC For ', function () {
       });
 
       it('should have expected content within the <header> tag', function () {
-        const content = headerContentsDom.window.document.querySelector('header a h4')?.textContent;
+        const content = headerContentsDom.window.document.querySelector('header a h4')!.textContent;
 
-        assert.ok(content?.includes('My Personal Blog'));
+        assert.ok(content.includes('My Personal Blog'));
       });
 
       describe('nested navigation element', function () {

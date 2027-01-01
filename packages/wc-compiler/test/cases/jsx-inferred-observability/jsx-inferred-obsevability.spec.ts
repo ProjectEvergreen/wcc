@@ -21,17 +21,10 @@ import fs from 'fs/promises';
 import { JSDOM } from 'jsdom';
 import { renderFromHTML, renderToString, type Metadata } from 'wc-compiler';
 
-function getShadowDocument(dom: JSDOM, tag: string) {
-  const template = dom.window.document.querySelector(`${tag} template[shadowrootmode="open"]`);
-  assert.ok(template);
-  return new JSDOM(template.innerHTML).window.document;
-}
-
-function getObservedElement(tag: string) {
-  const element = customElements.get(tag);
-  assert.ok(element && 'observedAttributes' in element);
-  return element;
-}
+type Component = CustomElementConstructor & {
+  observedAttributes?: string[];
+  parseAttribute?: unknown;
+};
 
 describe('Run WCC For ', function () {
   const LABEL = 'Custom Elements using JSX and Inferred Observability';
@@ -131,11 +124,13 @@ describe('Run WCC For ', function () {
 
       // <wcc-badge count="0"></wcc-badge>
       it('should have the expected observability attributes on the <wcc-badge> component', () => {
-        const counterDom = getShadowDocument(dom, 'wcc-counter-jsx');
-        const badge = counterDom.querySelector('wcc-badge');
-        assert.ok(badge);
-        const conditionalClassSpan = badge.querySelector('span[class="unmet"]'); // conditional class rendering
-        assert.ok(conditionalClassSpan);
+        const counterDom = new JSDOM(
+          dom.window.document.querySelector('wcc-counter-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const badge = counterDom.querySelector('wcc-badge')!;
+
+        const conditionalClassSpan = badge.querySelector('span[class="unmet"]')!; // conditional class rendering
 
         assert.equal(badge.getAttribute('count'), '0');
         assert.equal(conditionalClassSpan.textContent.trim(), '0');
@@ -143,9 +138,11 @@ describe('Run WCC For ', function () {
 
       // <span id="one-deep" data-count={count.get()}>Top level count is {count.get()}</span>
       it('should have the expected value for the nested count signal', () => {
-        const counterDom = getShadowDocument(dom, 'wcc-counter-jsx');
-        const span = counterDom.querySelector('span#one-deep');
-        assert.ok(span);
+        const counterDom = new JSDOM(
+          dom.window.document.querySelector('wcc-counter-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const span = counterDom.querySelector('span#one-deep')!;
 
         assert.equal(span.textContent.trim(), 'Top level count is 0');
         assert.equal(span.getAttribute('data-count'), '0');
@@ -153,27 +150,33 @@ describe('Run WCC For ', function () {
 
       // <span>You have clicked{' '}<span class="red" id="expression">{count.get()}</span>times</span>
       it('should have the expected value for the nested count signal', () => {
-        const counterDom = getShadowDocument(dom, 'wcc-counter-jsx');
-        const span = counterDom.querySelector('span#two-deep span[class="red"]');
-        assert.ok(span);
+        const counterDom = new JSDOM(
+          dom.window.document.querySelector('wcc-counter-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const span = counterDom.querySelector('span#two-deep span[class="red"]')!;
 
         assert.equal(span.textContent.trim(), '0');
       });
 
       // <span id="three-deep">Parity is: {parity.get()}</span>
       it('should have the expected value for a signal used in another tag with the same name', () => {
-        const counterDom = getShadowDocument(dom, 'wcc-counter-jsx');
-        const span = counterDom.querySelector(' span#three-deep');
-        assert.ok(span);
+        const counterDom = new JSDOM(
+          dom.window.document.querySelector('wcc-counter-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const span = counterDom.querySelector(' span#three-deep')!;
 
         assert.equal(span.textContent.trim(), 'Parity is: even');
       });
 
       // <span id="non-reactive">Just some non-reactive text</span>
       it('should have the expected static content for a non-reactive element that has the same tag as another reactive tag', () => {
-        const counterDom = getShadowDocument(dom, 'wcc-counter-jsx');
-        const span = counterDom.querySelector('span#non-reactive');
-        assert.ok(span);
+        const counterDom = new JSDOM(
+          dom.window.document.querySelector('wcc-counter-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const span = counterDom.querySelector('span#non-reactive')!;
 
         assert.equal(span.textContent, 'Just some static text');
       });
@@ -257,18 +260,22 @@ describe('Run WCC For ', function () {
 
       // <h3>Hello {name.get()} 👋</h3>
       it('should have the expected value for a top level tag with reactive content', () => {
-        const greetingDom = getShadowDocument(dom, 'wcc-greeting-jsx');
-        const heading = greetingDom.querySelector('h3');
-        assert.ok(heading);
+        const greetingDom = new JSDOM(
+          dom.window.document.querySelector('wcc-greeting-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const heading = greetingDom.querySelector('h3')!;
 
         assert.equal(heading.textContent.trim(), 'Hello World 👋');
       });
 
       // <h3 data-name={name.get()}>Hello {name.get()} 👋</h3>
       it('should have the expected value for a top level tag with reactive attributes', () => {
-        const greetingDom = getShadowDocument(dom, 'wcc-greeting-jsx');
-        const heading = greetingDom.querySelector('h3');
-        assert.ok(heading);
+        const greetingDom = new JSDOM(
+          dom.window.document.querySelector('wcc-greeting-jsx template[shadowrootmode="open"]')!
+            .innerHTML,
+        ).window.document;
+        const heading = greetingDom.querySelector('h3')!;
 
         assert.equal(heading.getAttribute('data-name'), 'World');
       });
@@ -281,7 +288,7 @@ describe('Run WCC For ', function () {
         );
         const source = metadata['wcc-greeting-separate-jsx'].source;
 
-        assert.ok(html?.includes('Hello World 👋'));
+        assert.ok(html!.includes('Hello World 👋'));
         assert.ok(source.includes('GreetingSeparate.$$tmpl'));
         assert.ok(!source.includes('undefined.$$tmpl'));
         assert.ok(source.includes('attributeChangedCallback'));
@@ -321,8 +328,8 @@ describe('Run WCC For ', function () {
           '<wcc-mixed-counter></wcc-mixed-counter><wcc-mixed-badge></wcc-mixed-badge>',
           [new URL('./src/mixed.jsx', import.meta.url)],
         );
-        const Counter = getObservedElement('wcc-mixed-counter');
-        const Badge = getObservedElement('wcc-mixed-badge');
+        const Counter: Component = customElements.get('wcc-mixed-counter')!;
+        const Badge: Component = customElements.get('wcc-mixed-badge')!;
 
         assert.equal(
           html,
@@ -334,7 +341,7 @@ describe('Run WCC For ', function () {
         assert.deepEqual(Badge.observedAttributes, ['count']);
         assert.equal(Badge.prototype.attributeChangedCallback, undefined);
         assert.equal(Badge.prototype.disconnectedCallback, undefined);
-        assert.equal('parseAttribute' in Badge ? Badge.parseAttribute : undefined, undefined);
+        assert.equal(Badge.parseAttribute, undefined);
       });
 
       it('keeps reactive templates and shadow roots local to each class with an aliased default', async () => {
@@ -344,14 +351,16 @@ describe('Run WCC For ', function () {
           [url],
         );
         const source = metadata['wcc-reactive-header'].source;
+        const Header: Component = customElements.get('wcc-reactive-header')!;
+        const Navigation: Component = customElements.get('wcc-reactive-nav')!;
 
         assert.equal(
           html,
           '<wcc-reactive-header><header>Home</header></wcc-reactive-header>' +
             '<wcc-reactive-nav><template shadowrootmode="open"><nav>About</nav></template></wcc-reactive-nav>',
         );
-        assert.deepEqual(getObservedElement('wcc-reactive-header').observedAttributes, ['heading']);
-        assert.deepEqual(getObservedElement('wcc-reactive-nav').observedAttributes, ['link']);
+        assert.deepEqual(Header.observedAttributes, ['heading']);
+        assert.deepEqual(Navigation.observedAttributes, ['link']);
         assert.ok(source.includes('Header.$$tmpl0(this.heading.get())'));
         assert.ok(source.includes('Navigation.$$tmpl0(this.link.get())'));
         assert.equal(source.replace(/\s+/g, '').split(effectImport).length, 2);
@@ -372,7 +381,7 @@ describe('Run WCC For ', function () {
         assert.ok(!source.includes('$$tmpl'));
         assert.ok(!source.includes('$eff'));
         assert.ok(!source.includes(effectImport));
-        assert.ok(html?.includes('Hello World 👋'));
+        assert.ok(html!.includes('Hello World 👋'));
       });
     });
 

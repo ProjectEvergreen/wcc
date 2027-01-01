@@ -66,8 +66,8 @@ describe('Run WCC For ', function () {
       });
 
       it('should have the expected content for the <footer> tag', function () {
-        const banner = footer.window.document.querySelector('wcc-banner template');
-        assert.ok(banner instanceof footer.window.HTMLTemplateElement);
+        const banner =
+          footer.window.document.querySelector<HTMLTemplateElement>('wcc-banner template')!;
         const links = banner.content.querySelectorAll('h4 a');
 
         assert.equal(links.length, 1);

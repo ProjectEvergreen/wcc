@@ -10,7 +10,7 @@ describe('renderToString wrappingEntryTag', () => {
     const { html } = await renderToString(headerURL);
 
     assert.equal(
-      html?.replace(/>\s+</g, '><').trim(),
+      html!.replace(/>\s+</g, '><').trim(),
       `<wcc-outer-header>${contents}</wcc-outer-header>`,
     );
   });

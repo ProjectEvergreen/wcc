@@ -27,7 +27,7 @@ describe('Run WCC For ', function () {
   describe(LABEL, function () {
     it('should have a heading tag with the "foo" attribute equal to "bar"', function () {
       assert.equal(
-        dom.window.document.querySelector('set-attribute-element h2')?.getAttribute('foo'),
+        dom.window.document.querySelector('set-attribute-element h2')!.getAttribute('foo'),
         'bar',
       );
     });

@@ -36,15 +36,14 @@ describe('JSX HTML escaping', () => {
         [new URL('./src/escaping.jsx', import.meta.url)],
       );
       const document = new JSDOM(html).window.document;
-      const heading = document.querySelector('h4');
-      assert.ok(heading);
+      const heading = document.querySelector('h4')!;
 
       assert.equal(heading.textContent, text);
       assert.equal(heading.getAttribute('title'), text);
       assert.equal(heading.attributes.length, 1);
       assert.equal(heading.childElementCount, 0);
-      assert.equal(document.querySelector('textarea')?.textContent, text);
-      assert.equal(document.querySelector('#content > p')?.textContent, 'Original content');
+      assert.equal(document.querySelector('textarea')!.textContent, text);
+      assert.equal(document.querySelector('#content > p')!.textContent, 'Original content');
       assert.equal(document.querySelector('template'), null);
     });
   }
@@ -58,24 +57,23 @@ describe('JSX HTML escaping', () => {
       new URL('./src/escaping.jsx', import.meta.url),
     ]);
     const document = new JSDOM(html).window.document;
-    const member = document.querySelector('#member');
-    assert.ok(member);
+    const member = document.querySelector('#member')!;
 
     assert.equal(member.textContent.trim(), '&lt;template&gt; "quoted" & <strong>text</strong>');
     assert.equal(member.getAttribute('title'), member.textContent.trim());
     assert.equal(member.childElementCount, 0);
     assert.equal(
-      document.querySelector('#literal')?.textContent.trim(),
+      document.querySelector('#literal')!.textContent.trim(),
       '<template> &lt;template&gt;',
     );
-    assert.equal(document.querySelector('#literal')?.getAttribute('title'), '"Hello" & &lt;');
-    assert.equal(document.querySelector('#literal')?.attributes.length, 2);
+    assert.equal(document.querySelector('#literal')!.getAttribute('title'), '"Hello" & &lt;');
+    assert.equal(document.querySelector('#literal')!.attributes.length, 2);
     assert.equal(
-      document.querySelector('#expression-literal')?.getAttribute('title'),
+      document.querySelector('#expression-literal')!.getAttribute('title'),
       '"Hello" &lt;template&gt;',
     );
-    assert.equal(document.querySelector('#expression-literal')?.getAttribute('data-number'), '16');
-    assert.equal(document.querySelector('#expression-literal')?.textContent.trim(), '42');
+    assert.equal(document.querySelector('#expression-literal')!.getAttribute('data-number'), '16');
+    assert.equal(document.querySelector('#expression-literal')!.textContent.trim(), '42');
   });
 
   // const markup = '<strong>Intentional HTML</strong>';
@@ -91,12 +89,12 @@ describe('JSX HTML escaping', () => {
     ]);
     const document = new JSDOM(html).window.document;
 
-    assert.equal(document.querySelector('#markup > strong')?.textContent, 'Intentional HTML');
-    assert.equal(document.querySelector('#literal-markup > strong')?.textContent, 'Literal HTML');
+    assert.equal(document.querySelector('#markup > strong')!.textContent, 'Intentional HTML');
+    assert.equal(document.querySelector('#literal-markup > strong')!.textContent, 'Literal HTML');
     assert.equal(document.querySelector('[innerhtml]'), null);
-    assert.equal(document.querySelector('style')?.textContent, 'p > span { color: red; }');
+    assert.equal(document.querySelector('style')!.textContent, 'p > span { color: red; }');
     assert.equal(
-      document.querySelector('script')?.textContent,
+      document.querySelector('script')!.textContent,
       'const comparison = 1 < 2 && 3 > 2;',
     );
   });
@@ -113,18 +111,17 @@ describe('JSX HTML escaping', () => {
       [new URL('./src/reactive.jsx', import.meta.url)],
     );
     const document = new JSDOM(html).window.document;
-    const paragraph = document.querySelector('wcc-reactive-escaping p');
-    assert.ok(paragraph);
+    const paragraph = document.querySelector('wcc-reactive-escaping p')!;
 
     assert.equal(paragraph.textContent, 'Label & $ value: "<template>" & &lt;');
     assert.equal(paragraph.getAttribute('title'), '"<template>" & &lt;');
     assert.equal(paragraph.childElementCount, 0);
     assert.equal(
-      document.querySelector('wcc-reactive-escaping div > strong')?.textContent,
+      document.querySelector('wcc-reactive-escaping div > strong')!.textContent,
       'Initial HTML',
     );
     assert.equal(
-      document.querySelector('wcc-reactive-escaping section')?.getAttribute('title'),
+      document.querySelector('wcc-reactive-escaping section')!.getAttribute('title'),
       '"<template>" & &lt;',
     );
     assert.equal(document.querySelector('[innerhtml]'), null);

@@ -39,12 +39,11 @@ describe('Run WCC For ', function () {
 
       describe('Attributes', () => {
         it('should preserve SVG namespaces and attribute casing', () => {
-          const svg = dom.window.document.querySelector('wcc-counter-jsx svg');
-          assert.ok(svg);
+          const svg = dom.window.document.querySelector('wcc-counter-jsx svg')!;
 
           assert.equal(svg.namespaceURI, 'http://www.w3.org/2000/svg');
           assert.equal(svg.getAttribute('viewBox'), '0 0 448 512');
-          assert.equal(svg.querySelector('path')?.getAttribute('fill'), 'currentColor');
+          assert.equal(svg.querySelector('path')!.getAttribute('fill'), 'currentColor');
         });
 
         // <wcc-badge count={completedTodos.length}></wcc-badge>

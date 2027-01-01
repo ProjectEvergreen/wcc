@@ -24,9 +24,7 @@ describe('JSX and TSX fragments', function () {
           new URL(`./src/signals-counter.${extension}`, import.meta.url),
         );
 
-        const element = new JSDOM(html).window.document.querySelector(tag);
-        assert.ok(element);
-        component = element;
+        component = new JSDOM(html).window.document.querySelector(tag)!;
         source = metadata[tag].source;
       });
 
@@ -41,9 +39,8 @@ describe('JSX and TSX fragments', function () {
           Array.from(component.children, (child) => child.tagName),
           ['DIV', 'P', 'BUTTON', 'P'],
         );
-        assert.ok(component.firstElementChild);
         assert.deepEqual(
-          Array.from(component.firstElementChild.children, (child) => child.tagName),
+          Array.from(component.firstElementChild!.children, (child) => child.tagName),
           ['BUTTON', 'SPAN', 'SPAN'],
         );
       });
@@ -51,8 +48,7 @@ describe('JSX and TSX fragments', function () {
       // const value = '<safe> & sound';
       // <p id="fragment-text"><>Value: <>{value}</></></p>
       it('should preserve and escape text expressions in nested fragments', () => {
-        const text = component.querySelector('#fragment-text');
-        assert.ok(text);
+        const text = component.querySelector('#fragment-text')!;
 
         assert.equal(text.textContent.replace(/\s+/g, ' ').trim(), 'Value: <safe> & sound');
         assert.equal(text.children.length, 0);
@@ -84,8 +80,7 @@ describe('JSX and TSX fragments', function () {
       // </>
       it('should preserve reactive values and selectors across fragment boundaries', () => {
         for (const id of ['child-reactive', 'root-reactive']) {
-          const element = component.querySelector(`#${id}`);
-          assert.ok(element);
+          const element = component.querySelector(`#${id}`)!;
 
           assert.equal(element.textContent.replace(/\s+/g, ' ').trim(), 'Count: 0');
           assert.equal(element.getAttribute('data-count'), '0');
@@ -136,16 +131,15 @@ describe('JSX and TSX fragments', function () {
   // </>
   it('should preserve fragment siblings and emit Shadow DOM listeners', async () => {
     const { html, metadata } = await renderToString(new URL('./src/shadow.jsx', import.meta.url));
-    const { window } = new JSDOM(html);
-    const template = window.document.querySelector(
+    const template = new JSDOM(html).window.document.querySelector<HTMLTemplateElement>(
       'wcc-shadow-fragments template[shadowrootmode="open"]',
-    );
+    )!;
 
-    assert.ok(template instanceof window.HTMLTemplateElement);
     assert.deepEqual(
       Array.from(template.content.children, (child) => child.tagName),
       ['H1', 'BUTTON', 'BUTTON'],
     );
+
     const source = metadata['wcc-shadow-fragments'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/shadow/render.txt', import.meta.url),
@@ -167,8 +161,8 @@ describe('JSX and TSX fragments', function () {
   // </>
   it('should emit mapped fragment siblings and their event bindings', async () => {
     const { html, metadata } = await renderToString(new URL('./src/loops.tsx', import.meta.url));
-    const component = new JSDOM(html).window.document.querySelector('wcc-fragment-loops');
-    assert.ok(component);
+    const component = new JSDOM(html).window.document.querySelector('wcc-fragment-loops')!;
+
     const source = metadata['wcc-fragment-loops'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/loops/render.txt', import.meta.url),
@@ -210,10 +204,9 @@ describe('JSX and TSX fragments', function () {
       );
       const component = new JSDOM(html).window.document.querySelector(
         `wcc-${mode}-fragment-targets`,
-      );
-      assert.ok(component);
-      const root = mode === 'shadow' ? component.querySelector('template')?.content : component;
-      assert.ok(root);
+      )!;
+
+      const root = mode === 'shadow' ? component.querySelector('template')!.content : component;
 
       assert.deepEqual(
         Array.from(root.children, (child) => child.tagName),
@@ -250,8 +243,8 @@ describe('JSX and TSX fragments', function () {
   // return <>{saved}</>;
   it('should preserve saved fragment siblings when rendered later', async () => {
     const { html, metadata } = await renderToString(new URL('./src/saved.jsx', import.meta.url));
-    const component = new JSDOM(html).window.document.querySelector('wcc-saved-fragments');
-    assert.ok(component);
+    const component = new JSDOM(html).window.document.querySelector('wcc-saved-fragments')!;
+
     const source = metadata['wcc-saved-fragments'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/saved/render.txt', import.meta.url),
@@ -274,7 +267,7 @@ describe('JSX and TSX fragments', function () {
     const { html, metadata } = await renderToString(new URL('./src/empty.tsx', import.meta.url));
 
     assert.equal(
-      html?.replace(/>\s+</g, '><').trim(),
+      html!.replace(/>\s+</g, '><').trim(),
       '<wcc-empty-fragments></wcc-empty-fragments>',
     );
     assert.ok(

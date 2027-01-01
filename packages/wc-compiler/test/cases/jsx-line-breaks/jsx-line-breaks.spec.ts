@@ -20,8 +20,7 @@ describe('JSX line breaks', () => {
     ['array', 2],
   ] as const) {
     it(`renders exactly ${count} authored breaks for ${id} JSX, preserving surrounding text`, () => {
-      const paragraph = document.querySelector(`#${id}`);
-      assert.ok(paragraph);
+      const paragraph = document.querySelector(`#${id}`)!;
 
       assert.equal(paragraph.innerHTML, `One${'<br>'.repeat(count)}Two`);
     });

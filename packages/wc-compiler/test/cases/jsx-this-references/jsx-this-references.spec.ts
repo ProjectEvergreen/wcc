@@ -28,36 +28,34 @@ describe('JSX literal and derivative this references', () => {
     const { html, metadata } = await renderToString(
       new URL('./src/this-references.jsx', import.meta.url),
     );
-    const template = new JSDOM(html).window.document.querySelector('template');
-    assert.ok(template);
-    content = template.content;
+    content = new JSDOM(html).window.document.querySelector('template')!.content;
     source = compact(metadata['wcc-this-references'].source);
   });
 
   // <h2 title={this.todos.length}>You have {this.todos.length} TODOs left</h2>
   // <p data-count={this.count.get()}>The count is {this.count.get()}</p>
   it('renders literal this expressions and signal values in Shadow DOM', () => {
-    assert.equal(content.querySelector('h2')?.textContent, 'You have 2 TODOs left');
-    assert.equal(content.querySelector('h2')?.getAttribute('title'), '2');
-    assert.equal(content.querySelector('section > p')?.textContent.trim(), 'The count is 2 / 2');
-    assert.equal(content.querySelector('section > p')?.getAttribute('data-count'), '2');
-    assert.equal(content.querySelector('span')?.className, 'even');
-    assert.equal(content.querySelector('span')?.textContent, 'even');
+    assert.equal(content.querySelector('h2')!.textContent, 'You have 2 TODOs left');
+    assert.equal(content.querySelector('h2')!.getAttribute('title'), '2');
+    assert.equal(content.querySelector('section > p')!.textContent.trim(), 'The count is 2 / 2');
+    assert.equal(content.querySelector('section > p')!.getAttribute('data-count'), '2');
+    assert.equal(content.querySelector('span')!.className, 'even');
+    assert.equal(content.querySelector('span')!.textContent, 'even');
   });
 
   // const { count: total, user, predicate } = this;
   // const conditionClass = predicate ? 'met' : 'unmet';
   it('renders destructured and derived values', () => {
-    assert.equal(content.querySelector('h3')?.textContent.trim(), 'Alex');
-    assert.equal(content.querySelector('h3')?.className, 'met');
-    assert.equal(content.querySelector('h3')?.getAttribute('title'), 'Alex: met');
-    assert.equal(content.querySelector('section > p:nth-of-type(2)')?.textContent, 'Total: 2');
+    assert.equal(content.querySelector('h3')!.textContent.trim(), 'Alex');
+    assert.equal(content.querySelector('h3')!.className, 'met');
+    assert.equal(content.querySelector('h3')!.getAttribute('title'), 'Alex: met');
+    assert.equal(content.querySelector('section > p:nth-of-type(2)')!.textContent, 'Total: 2');
     assert.equal(
-      content.querySelector('section > p:nth-of-type(2)')?.getAttribute('data-count'),
+      content.querySelector('section > p:nth-of-type(2)')!.getAttribute('data-count'),
       '2',
     );
-    assert.equal(content.querySelector('span:nth-of-type(2)')?.textContent, 'Current: 2');
-    assert.equal(content.querySelector('span:nth-of-type(2)')?.getAttribute('title'), '2');
+    assert.equal(content.querySelector('span:nth-of-type(2)')!.textContent, 'Current: 2');
+    assert.equal(content.querySelector('span:nth-of-type(2)')!.getAttribute('title'), '2');
   });
 
   // <p data-count={total.get()}>Total: {total.get()}</p>
@@ -84,8 +82,7 @@ describe('JSX literal and derivative this references', () => {
 
   // <p title={this.total.get()}>Tasks: {this.total.get()}</p>
   it('renders a root-level Computed read alongside the aliased State', () => {
-    const paragraph = content.querySelector('section + p');
-    assert.ok(paragraph);
+    const paragraph = content.querySelector('section + p')!;
     assert.equal(paragraph.textContent, 'Tasks: 2');
     assert.equal(paragraph.getAttribute('title'), '2');
   });
@@ -94,8 +91,8 @@ describe('JSX literal and derivative this references', () => {
   // const { parity: count } = this;
   // <p>{count.get()} / {this.count.get()}</p> -> "even / 2", with independent parameters.
   it('renders repeated reads and alias/direct-name collisions independently', () => {
-    assert.equal(content.querySelector('#repeated')?.textContent.trim(), '2 / 2');
-    assert.equal(content.querySelector('#collision')?.textContent.trim(), 'even / 2');
+    assert.equal(content.querySelector('#repeated')!.textContent.trim(), '2 / 2');
+    assert.equal(content.querySelector('#collision')!.textContent.trim(), 'even / 2');
   });
 
   // const { count: defaultCount = this.count, missing: fallbackCount = this.getFallback() } = this;
@@ -104,10 +101,10 @@ describe('JSX literal and derivative this references', () => {
   it('captures defaulted aliases after destructuring while preserving local fallbacks and null', async () => {
     assert.ok(source.includes(await readFixture('default-aliases')));
     assert.equal(
-      content.querySelector('#defaults')?.textContent.replace(/\s+/g, ' ').trim(),
+      content.querySelector('#defaults')!.textContent.replace(/\s+/g, ' ').trim(),
       '2 / 9 / 2 / 2',
     );
-    assert.equal(content.querySelector('#defaults')?.getAttribute('title'), '9');
-    assert.equal(content.querySelector('#nullable')?.textContent, 'null preserved');
+    assert.equal(content.querySelector('#defaults')!.getAttribute('title'), '9');
+    assert.equal(content.querySelector('#nullable')!.textContent, 'null preserved');
   });
 });

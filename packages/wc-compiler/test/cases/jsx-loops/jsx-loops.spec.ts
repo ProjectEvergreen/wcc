@@ -15,12 +15,6 @@ function expectOutput(source: string, fixture: string) {
 describe('JSX loops compiler output', () => {
   const sources = new Map<string, string>();
 
-  function getSource(file: string) {
-    const source = sources.get(file);
-    assert.ok(source, `Missing compiled source for ${file}`);
-    return source;
-  }
-
   before(async () => {
     for (const [file, tags] of [
       ['posts.jsx', ['wcc-loop-posts']],
@@ -40,14 +34,14 @@ describe('JSX loops compiler output', () => {
   });
 
   it('emits map callbacks, joining, escaping and block returns', () => {
-    const source = getSource('posts.jsx');
+    const source = sources.get('posts.jsx')!;
     expectOutput(source, 'posts/render');
     expectOutput(source, 'posts/child-normalizer');
     assert.equal(source.match(/static \$\$wccChild\(value\)/g)?.length, 1);
   });
 
   it('emits saved maps, chains, nested maps, flatMap, forEach, helper returns and escaped attributes', () => {
-    const source = getSource('lists.jsx');
+    const source = sources.get('lists.jsx')!;
     expectOutput(source, 'lists/render');
     expectOutput(source, 'lists/helper');
     expectOutput(source, 'lists/module-helpers');
@@ -59,7 +53,7 @@ describe('JSX loops compiler output', () => {
   });
 
   it('qualifies child normalizer calls with their owning component class', () => {
-    const source = getSource('multiple-components.jsx');
+    const source = sources.get('multiple-components.jsx')!;
     expectOutput(source, 'multiple/first');
     expectOutput(source, 'multiple/second');
     assert.equal(source.match(/static \$\$wccChild\(value\)/g)?.length, 2);
@@ -70,25 +64,24 @@ describe('JSX loops compiler output', () => {
       new URL('./src/multiple-components.jsx', import.meta.url),
     );
 
-    assert.ok(html !== undefined);
-    assert.equal(normalize(html), '<wcc-loop-first><ul><li>first</li></ul></wcc-loop-first>');
+    assert.equal(normalize(html!), '<wcc-loop-first><ul><li>first</li></ul></wcc-loop-first>');
     assert.equal(metadata['wcc-loop-first'].isEntry, true);
     assert.equal(metadata['wcc-loop-second'].isEntry, false);
   });
 
   it('emits class-scoped callbacks inside direct mapped handlers', () => {
-    const source = getSource('lists.jsx');
+    const source = sources.get('lists.jsx')!;
     assert.ok(source.includes("$evRegister([['click', () => this.action()]])"));
     assert.ok(source.includes("$evRegister([['click', event => this.action(event)]])"));
   });
 
   it('emits Shadow DOM rendering and per-item mapped listeners', () => {
-    expectOutput(getSource('shadow-dom.jsx'), 'shadow-dom/render');
-    assert.ok(!getSource('shadow-dom.jsx').includes('$$root('));
+    expectOutput(sources.get('shadow-dom.jsx')!, 'shadow-dom/render');
+    assert.ok(!sources.get('shadow-dom.jsx')!.includes('$$root('));
   });
 
   it('emits TSX reply maps alongside visibility effects, cleanup and grouped static methods', () => {
-    const source = getSource('comments.tsx');
+    const source = sources.get('comments.tsx')!;
     expectOutput(source, 'comments/render');
     expectOutput(source, 'comments/connected-callback');
     expectOutput(source, 'comments/disconnected-callback');
@@ -107,24 +100,24 @@ describe('JSX loops compiler output', () => {
 
   describe('Mixed arrays', () => {
     it('preserves JSX identity through mixed arrays, aliases, nested arrays and push', () => {
-      const source = getSource('mixed.tsx');
+      const source = sources.get('mixed.tsx')!;
       expectOutput(source, 'mixed/render');
       expectOutput(source, 'mixed/wrapper');
     });
 
     it('emits recursive child serialization that preserves markup, escapes text and retains zero', () => {
-      expectOutput(getSource('mixed.tsx'), 'mixed/child-serializer');
+      expectOutput(sources.get('mixed.tsx')!, 'mixed/child-serializer');
     });
 
     it('marks standalone helper JSX and shares module escaping for text and attributes', () => {
-      const source = getSource('values.jsx');
+      const source = sources.get('values.jsx')!;
       expectOutput(source, 'values/create-children');
       expectOutput(source, 'values/wrapper');
       expectOutput(source, 'values/child-serializer');
     });
 
     it('recognizes imported JSX values with the same marker in the consuming component', () => {
-      const source = getSource('imported.jsx');
+      const source = sources.get('imported.jsx')!;
       expectOutput(source, 'imported/render');
       expectOutput(source, 'imported/child-serializer');
       assert.ok(source.includes("import {createChildren} from './values.jsx';"));

@@ -38,7 +38,7 @@ describe('Run WCC For ', function () {
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        assert.equal(dom.window.document.querySelector('h1')?.textContent, 'Counter');
+        assert.equal(dom.window.document.querySelector('h1')!.textContent, 'Counter');
       });
     });
 
@@ -51,13 +51,10 @@ describe('Run WCC For ', function () {
           dom.window.document.querySelectorAll('wcc-counter template[shadowrootmode="open"]')[0]
             .innerHTML,
         );
-        const script = counterContentsDom.window.document.querySelector(
-          'script[type="application/json"]',
-        );
-        assert.ok(script);
-        const data: unknown = JSON.parse(script.textContent);
-        assert.ok(
-          data && typeof data === 'object' && 'count' in data && typeof data.count === 'number',
+
+        const data: { count: number } = JSON.parse(
+          counterContentsDom.window.document.querySelector('script[type="application/json"]')!
+            .textContent,
         );
         count = data.count;
       });
@@ -68,9 +65,8 @@ describe('Run WCC For ', function () {
 
       it('should have a <span> with the value of the attribute as its text content', function () {
         const innerCount =
-          counterContentsDom.window.document.querySelector('span#count')?.textContent;
+          counterContentsDom.window.document.querySelector('span#count')!.textContent;
 
-        assert.ok(innerCount !== undefined);
         assert.equal(count, parseInt(innerCount, 10));
       });
     });

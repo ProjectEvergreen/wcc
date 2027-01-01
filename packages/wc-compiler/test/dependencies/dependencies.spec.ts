@@ -9,16 +9,11 @@ const deferred = [...jsx, 'signal-polyfill'];
 // Each case needs a fresh module cache and an uninitialized Signal global.
 function inspect(fixture: string) {
   const script = fileURLToPath(new URL('./inspect.ts', import.meta.url));
-  const result: unknown = JSON.parse(
+  const { imports, signal }: { imports: string[]; signal: boolean } = JSON.parse(
     execFileSync(process.execPath, [script, fixture], {
       encoding: 'utf8',
     }),
   );
-  assert.ok(result && typeof result === 'object' && 'imports' in result && 'signal' in result);
-  const { imports, signal } = result;
-  assert.ok(Array.isArray(imports) && imports.every((value) => typeof value === 'string'));
-  assert.ok(typeof signal === 'boolean');
-
   const loaded = deferred.filter((name) =>
     imports.some((specifier) => specifier === name || specifier.startsWith(`${name}/`)),
   );

@@ -35,7 +35,7 @@ describe('Run WCC For ', function () {
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        assert.equal(dom.window.document.querySelector('h1')?.textContent, 'Home Page');
+        assert.equal(dom.window.document.querySelector('h1')!.textContent, 'Home Page');
       });
     });
 
@@ -51,9 +51,9 @@ describe('Run WCC For ', function () {
       });
 
       it('should have expected content within the <header> tag', function () {
-        const content = headerContentsDom.window.document.querySelector('a h4')?.textContent;
+        const content = headerContentsDom.window.document.querySelector('a h4')!.textContent;
 
-        assert.ok(content?.includes('My Personal Blog'));
+        assert.ok(content.includes('My Personal Blog'));
       });
 
       describe('nested navigation element', function () {

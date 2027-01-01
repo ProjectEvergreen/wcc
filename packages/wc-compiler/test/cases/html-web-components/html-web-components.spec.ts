@@ -31,8 +31,7 @@ describe('Run WCC For ', function () {
   before(async function () {
     const { html } = await renderToString(new URL('./src/pages/index.js', import.meta.url));
 
-    assert.ok(html !== undefined);
-    actualHtml = html;
+    actualHtml = html!;
     dom = new JSDOM(actualHtml);
     pictureFrame = dom.window.document.querySelectorAll('wcc-picture-frame');
 

@@ -21,8 +21,7 @@ describe('Run WCC For ', function () {
   before(async function () {
     const { html } = await renderToString(new URL('./src/my-component.js', import.meta.url));
 
-    assert.ok(html !== undefined);
-    rawHtml = html;
+    rawHtml = html!;
   });
 
   describe(LABEL, function () {

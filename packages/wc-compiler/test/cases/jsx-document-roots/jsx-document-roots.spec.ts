@@ -15,7 +15,7 @@ describe('JSX document roots', () => {
         .replace(/>\s+</g, '><')
         .includes(`this.innerHTML = \`${expected}\``),
     );
-    assert.equal(html?.replace(/>\s+</g, '><'), expected);
+    assert.equal(html!.replace(/>\s+</g, '><'), expected);
   });
 
   it('preserves a standalone <body> without adding <html> or <head>', async () => {
@@ -30,7 +30,7 @@ describe('JSX document roots', () => {
         .replace(/>\s+</g, '><')
         .includes(`this.innerHTML = \`${expected}\``),
     );
-    assert.equal(html?.replace(/>\s+</g, '><'), expected);
+    assert.equal(html!.replace(/>\s+</g, '><'), expected);
   });
 
   it('keeps <head> and <body> siblings in a JSX fragment', async () => {
@@ -45,7 +45,7 @@ describe('JSX document roots', () => {
         .replace(/>\s+</g, '><')
         .includes(`this.innerHTML = \`${expected}\``),
     );
-    assert.equal(html?.replace(/>\s+</g, '><'), expected);
+    assert.equal(html!.replace(/>\s+</g, '><'), expected);
   });
 
   it('preserves <head> content in an explicit HTML document', async () => {
@@ -60,6 +60,6 @@ describe('JSX document roots', () => {
         .replace(/>\s+</g, '><')
         .includes(`this.innerHTML = \`${expected}\``),
     );
-    assert.equal(html?.replace(/>\s+</g, '><'), expected);
+    assert.equal(html!.replace(/>\s+</g, '><'), expected);
   });
 });

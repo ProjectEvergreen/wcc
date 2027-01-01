@@ -24,8 +24,7 @@ describe('Run WCC For ', function () {
   before(async function () {
     const { html, metadata } = await renderToString(new URL('./src/counter.jsx', import.meta.url));
 
-    assert.ok(html !== undefined);
-    output = html;
+    output = html!;
     meta = metadata;
     dom = new JSDOM(html);
   });
@@ -74,8 +73,7 @@ describe('Run WCC For ', function () {
 
       describe('Expressions', () => {
         it('should preserve HTML entities in static text and attribute values', () => {
-          const element = dom.window.document.querySelector('#html-entities');
-          assert.ok(element);
+          const element = dom.window.document.querySelector('#html-entities')!;
 
           assert.equal(element.textContent.trim(), '$ & <template>');
           assert.equal(element.getAttribute('title'), '$ &');

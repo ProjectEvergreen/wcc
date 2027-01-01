@@ -40,20 +40,19 @@ describe('Run WCC For ', function () {
     it('should preserve shadow templates when class names are minified', async function () {
       const root = new HTMLElement().attachShadow({ mode: 'open' });
       const constructor = Object.getPrototypeOf(root).constructor;
-      const name = Object.getOwnPropertyDescriptor(constructor, 'name');
-      assert.ok(name);
+      const name = Object.getOwnPropertyDescriptor(constructor, 'name')!;
 
       try {
         Object.defineProperty(constructor, 'name', { value: 'MinifiedClass' });
         const { html } = await renderToString(new URL('./src/index.js', import.meta.url));
-        const { window } = new JSDOM(html);
+        const document = new JSDOM(html).window.document;
 
         for (const mode of ['open', 'closed']) {
-          const template = window.document.querySelector(
+          const template = document.querySelector<HTMLTemplateElement>(
             `${mode}-shadow-component template[shadowrootmode="${mode}"]`,
           );
-          assert.ok(template instanceof window.HTMLTemplateElement, `${mode} shadow template`);
-          assert.ok(template.content.querySelector('h2')?.textContent.includes('Shadow Root'));
+          assert.notEqual(template, null, `${mode} shadow template`);
+          assert.ok(template!.content.querySelector('h2')!.textContent.includes('Shadow Root'));
         }
       } finally {
         Object.defineProperty(constructor, 'name', name);
@@ -73,20 +72,19 @@ describe('Run WCC For ', function () {
     it('should preserve shadow templates when class names are minified', async function () {
       const root = new HTMLElement().attachShadow({ mode: 'open' });
       const constructor = Object.getPrototypeOf(root).constructor;
-      const name = Object.getOwnPropertyDescriptor(constructor, 'name');
-      assert.ok(name);
+      const name = Object.getOwnPropertyDescriptor(constructor, 'name')!;
 
       try {
         Object.defineProperty(constructor, 'name', { value: 'MinifiedClass' });
         const { html } = await renderToString(new URL('./src/index.js', import.meta.url));
-        const { window } = new JSDOM(html);
+        const document = new JSDOM(html).window.document;
 
         for (const mode of ['open', 'closed']) {
-          const template = window.document.querySelector(
+          const template = document.querySelector<HTMLTemplateElement>(
             `${mode}-shadow-component template[shadowrootmode="${mode}"]`,
           );
-          assert.ok(template instanceof window.HTMLTemplateElement, `${mode} shadow template`);
-          assert.ok(template.content.querySelector('h2')?.textContent.includes('Shadow Root'));
+          assert.notEqual(template, null, `${mode} shadow template`);
+          assert.ok(template!.content.querySelector('h2')!.textContent.includes('Shadow Root'));
         }
       } finally {
         Object.defineProperty(constructor, 'name', name);

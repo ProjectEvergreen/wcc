@@ -55,7 +55,7 @@ describe('Run WCC For ', function () {
 
       it('should have one <my-paragraph> tag with the default content', function () {
         assert.equal(
-          paragraphContentsDom.window.document.querySelector('p')?.textContent,
+          paragraphContentsDom.window.document.querySelector('p')!.textContent,
           'My default text',
         );
       });
@@ -82,7 +82,7 @@ describe('Run WCC For ', function () {
 
       it('should have one <span> tag with the custom content in the light DOM', function () {
         assert.equal(
-          paragraphContentsLightDom.window.document.querySelector('span')?.textContent,
+          paragraphContentsLightDom.window.document.querySelector('span')!.textContent,
           "Let's have some different text!",
         );
       });

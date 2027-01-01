@@ -20,7 +20,7 @@ describe('renderToString with multiple components in one module', () => {
     );
 
     assert.equal(
-      html?.replace(/>\s+</g, '><').trim(),
+      html!.replace(/>\s+</g, '><').trim(),
       '<wcc-first-header><header><wcc-first-nav><nav>First</nav></wcc-first-nav></header></wcc-first-header>',
     );
     assert.equal(metadata['wcc-first-header'].isEntry, true);
@@ -33,7 +33,7 @@ describe('renderToString with multiple components in one module', () => {
     );
 
     assert.equal(
-      html?.replace(/>\s+</g, '><').trim(),
+      html!.replace(/>\s+</g, '><').trim(),
       '<wcc-last-header><template shadowrootmode="open"><header><wcc-last-nav><nav>Last</nav></wcc-last-nav></header></template></wcc-last-header>',
     );
     assert.equal(metadata['wcc-last-header'].isEntry, true);

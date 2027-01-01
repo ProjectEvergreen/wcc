@@ -46,8 +46,7 @@ describe('Run WCC For ', function () {
           new URL('./src/footer.js', import.meta.url),
         );
 
-        assert.ok(html !== undefined);
-        assert.ok(html.includes('<footer>This is the footer component.</footer>'));
+        assert.ok(html!.includes('<footer>This is the footer component.</footer>'));
         assert.deepEqual(metadata, {});
       });
 
@@ -56,9 +55,8 @@ describe('Run WCC For ', function () {
           new URL('./src/header.js', import.meta.url),
         );
 
-        assert.ok(html !== undefined);
-        assert.ok(html.includes('<header>This is the header component.</header>'));
-        assert.ok(!html.includes('<app-no-define-header>'));
+        assert.ok(html!.includes('<header>This is the header component.</header>'));
+        assert.ok(!html!.includes('<app-no-define-header>'));
         assert.equal(metadata['app-no-define-header'].isEntry, false);
       });
     });
