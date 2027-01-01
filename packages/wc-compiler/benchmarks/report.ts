@@ -4,6 +4,8 @@ const metrics = ['js', 'html', 'gzip'] as const;
 const LARGE_INCREASE_BYTES = 100;
 
 export type Sizes = Record<(typeof metrics)[number], number>;
+type BundleSizes = { initial: number; total: number };
+type Bundle = { before?: BundleSizes; after: BundleSizes };
 // A standalone run omits before. A failed baseline render sets it to null.
 type Row = { name: string; before?: Sizes | null; after: Sizes };
 
@@ -29,7 +31,7 @@ function cell(after: number, before?: number | null) {
   const sign = diff > 0 ? '+' : '';
   const percent = before ? ` (${sign}${((100 * diff) / before).toFixed(2)}%)` : '';
 
-  return `${before.toLocaleString('en-US')} → ${bytes}<br>${indicator} ${sign}${diff} B${percent}`;
+  return `${before.toLocaleString('en-US')} → ${bytes}<br>${indicator} ${sign}${diff.toLocaleString('en-US')} B${percent}`;
 }
 
 function table(rows: Row[]) {
@@ -43,9 +45,10 @@ function table(rows: Row[]) {
   ].join('\n');
 }
 
-export function formatReport(rows: Row[]) {
+export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) {
   assert(rows.length, 'No benchmark fixtures found');
-  const comparison = rows[0].before !== undefined;
+  const { before, after } = bundle;
+  const comparison = before !== undefined;
   const available = rows.filter((row) => row.before !== null);
   const unavailable = rows.filter((row) => row.before === null);
   const changed: Row[] = [];
@@ -56,7 +59,17 @@ export function formatReport(rows: Row[]) {
     else unchanged.push(row);
   }
 
-  const sections = ['### WCC Compiler Stats'];
+  const sections = [
+    '### WCC Compiler Stats',
+    '#### Compiler bundle',
+    [
+      '| Entry | Initial | Total |',
+      '| :--- | ---: | ---: |',
+      `| \`renderToString\` | ${cell(after.initial, before?.initial)} | ${cell(after.total, before?.total)} |`,
+    ].join('\n'),
+    'Initial includes static imports. Total also includes lazy-loaded chunks.',
+    '#### Generated output',
+  ];
 
   if (available.length) {
     if (comparison) {
@@ -89,7 +102,7 @@ export function formatReport(rows: Row[]) {
     );
   }
 
-  if (comparison && available.length) {
+  if (comparison) {
     sections.push(
       `⚪ Unchanged · 🟢 Decrease · 🟡 +1–${LARGE_INCREASE_BYTES - 1} B · 🔴 +${LARGE_INCREASE_BYTES} B or more`,
     );
@@ -100,24 +113,33 @@ export function formatReport(rows: Row[]) {
   return sections.join('\n\n') + '\n';
 }
 
+function validateBytes(bytes: number) {
+  assert(Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= 1_000_000_000);
+}
+
 // The comment workflow runs with write access. Only render validated data from
 // the PR artifact, never its Markdown or generated code.
 export function parseComparison(json: string) {
-  const { pr, baseSha, rows } = JSON.parse(json);
+  const { pr, baseSha, bundle, rows } = JSON.parse(json);
 
   assert(Number.isSafeInteger(pr) && pr > 0);
   assert(typeof baseSha === 'string' && /^[a-f0-9]{40}$/.test(baseSha));
   assert(Array.isArray(rows) && rows.length > 0 && rows.length <= 100);
 
+  assert(bundle?.before && bundle.after, 'Missing compiler bundle measurements');
+  for (const size of [bundle.before, bundle.after]) {
+    validateBytes(size.initial);
+    validateBytes(size.total);
+    assert(size.initial <= size.total);
+  }
+
   for (const { name, before, after } of rows) {
     assert(typeof name === 'string' && /^[a-z0-9-]{1,64}\.[jt]sx?$/.test(name));
     for (const size of before === null ? [after] : [before, after]) {
       assert(size && typeof size === 'object');
-      for (const key of metrics) {
-        assert(Number.isSafeInteger(size[key]) && size[key] >= 0 && size[key] <= 1_000_000_000);
-      }
+      for (const key of metrics) validateBytes(size[key]);
     }
   }
 
-  return { pr, baseSha, rows: rows as Row[] };
+  return { pr, baseSha, bundle: bundle as Bundle, rows: rows as Row[] };
 }
