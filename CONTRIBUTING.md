@@ -43,7 +43,7 @@ The local development workflows for WCC are:
 - `pnpm run build` - Build the library into `packages/wc-compiler/dist/`
 - `pnpm run build:watch` - Rebuild the library as source files change
 - `pnpm run benchmark` - Measure the WCC bundle and its generated JavaScript and HTML
-- `pnpm test` - Run the standard JavaScript integration tests
+- `pnpm test` - Run the standard compiler integration tests
 - `pnpm run test:jsx` - Run the full integration suite, including JSX and TSX, with coverage
 - `pnpm run test:tdd` - Run the standard tests in watch mode
 - `pnpm run test:tdd:jsx` - Run the full integration suite in watch mode
@@ -55,6 +55,14 @@ The local development workflows for WCC are:
 > _While developing, keep `pnpm run build:watch` running alongside test watchers to keep the compiled output current._
 
 For VS Code users, install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) for lint diagnostics and select it as the default formatter. Lint rules and formatting options live in _.oxlintrc.json_ and _.oxfmtrc.json_, respectively.
+
+## Testing
+
+We write tests in TypeScript and use [Node's test runner](https://nodejs.org/api/test.html).
+
+- Add `<case>/<case>.spec.ts` under [test/cases/](./packages/wc-compiler/test/cases/) so the [test globs](./packages/wc-compiler/package.json) pick it up. Put inputs in `src/` and expected output in `fixtures/` where applicable. Keep inputs in the format you're testing.
+- Choose the directory name based on the inputs. JSX and TSX cases need custom Node loaders, so prefix their directories with `jsx-` or `tsx-` (e.g. `jsx-fragments` or `tsx-shadow-dom`). Use a plain name like `attributes` for a standard case.
+- `pnpm test` skips directories matching `jsx*`, `ts*` (including `tsx*`) or `custom-extension`. Use `pnpm run test:jsx` to run every spec with the [JSX, TSX and CSS loaders](./packages/wc-compiler/test-register.ts).
 
 ## Compiler Stats
 
