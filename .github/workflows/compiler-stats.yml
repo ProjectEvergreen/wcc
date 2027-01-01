@@ -1,0 +1,46 @@
+name: Compiler Stats
+
+on: [pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compiler-stats-${{ github.event.number }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # Include both parents of GitHub's proposed merge commit.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - run: pnpm ci
+      - name: Compare compiler output
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.number }}
+        run: |
+          pnpm run benchmark --base="$BASE_SHA"
+          cat packages/wc-compiler/benchmarks/results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save measurements for the PR comment
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: compiler-stats
+          path: packages/wc-compiler/benchmarks/results/report.json
+          if-no-files-found: error
+      - name: Save generated JavaScript and HTML
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: compiler-output
+          path: |
+            packages/wc-compiler/benchmarks/results/base/
+            packages/wc-compiler/benchmarks/results/current/
+          if-no-files-found: error

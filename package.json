@@ -15,6 +15,7 @@
     "prepare": "husky",
     "build": "pnpm --filter wc-compiler run build",
     "build:watch": "pnpm --filter wc-compiler run build:watch",
+    "benchmark": "pnpm --filter wc-compiler run benchmark",
     "test": "pnpm --filter wc-compiler run test",
     "test:jsx": "pnpm --filter wc-compiler run test:jsx",
     "test:tdd": "pnpm --filter wc-compiler run test:tdd",

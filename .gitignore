@@ -2,6 +2,7 @@
 *.tgz
 .vscode/
 coverage/
+**/benchmarks/results/
 dist/
 node_modules/
 .greenwood/
