@@ -1,3 +1,5 @@
+import type * as inquirer from 'inquirer';
+
 // NOTE: need to keep types and scope consistent with commitlint.config.ts
 // https://commitizen.github.io/cz-cli/
 const types = [
@@ -39,8 +41,11 @@ const scopes = [
 ];
 
 export default {
-  prompter: async (cz, commit) => {
-    const { type } = await cz.prompt([
+  // Commitizen passes Inquirer to adapters but provides no types for the commit callback.
+  // Inquirer 8 needs explicit answer and validator types for our prompts.
+  // https://github.com/commitizen/cz-cli#adapters
+  prompter: async (cz: typeof inquirer, commit: (message: string) => void) => {
+    const { type } = await cz.prompt<{ type: string }>([
       {
         type: 'list',
         name: 'type',
@@ -49,7 +54,7 @@ export default {
       },
     ]);
 
-    const { scope } = await cz.prompt([
+    const { scope } = await cz.prompt<{ scope: string }>([
       {
         type: 'list',
         name: 'scope',
@@ -58,12 +63,12 @@ export default {
       },
     ]);
 
-    const { subject } = await cz.prompt([
+    const { subject } = await cz.prompt<{ subject: string }>([
       {
         type: 'input',
         name: 'subject',
         message: 'Write a short, imperative description of the change',
-        validate: (input) => {
+        validate: (input: string) => {
           if (input.length === 0) {
             return 'Subject is required';
           }
@@ -73,7 +78,7 @@ export default {
       },
     ]);
 
-    const { breaking } = await cz.prompt([
+    const { breaking } = await cz.prompt<{ breaking: 'No' | 'Yes' }>([
       {
         type: 'list',
         name: 'breaking',
@@ -82,12 +87,12 @@ export default {
       },
     ]);
 
-    const { issue } = await cz.prompt([
+    const { issue } = await cz.prompt<{ issue: string }>([
       {
         type: 'input',
         name: 'issue',
         message: 'Enter the issue associated with this change (e.g. 123)',
-        validate: (input) => {
+        validate: (input: string) => {
           if (input.startsWith('#')) {
             return 'Please do not include the #';
           }
