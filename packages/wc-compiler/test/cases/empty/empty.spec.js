@@ -10,7 +10,8 @@
  *   empty.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
@@ -25,7 +26,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should be an empty string', function () {
-      expect(rawHtml).to.equal('');
+      assert.equal(rawHtml, '');
     });
   });
 });

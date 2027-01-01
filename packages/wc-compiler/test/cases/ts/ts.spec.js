@@ -10,7 +10,8 @@
  *   greeting.ts
  *   app.ts
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -35,14 +36,14 @@ describe('Run WCC For ', function () {
       });
 
       it('should server render the expected greeting', () => {
-        expect(headings.length).to.equal(1);
-        expect(headings[0].textContent).to.equal('Hello TypeScript!');
+        assert.equal(headings.length, 1);
+        assert.equal(headings[0].textContent, 'Hello TypeScript!');
       });
 
       it('should return JavaScript for the TypeScript dependency in metadata', () => {
-        expect(greetingSource).to.contain('class Greeting extends HTMLElement');
-        expect(greetingSource).not.to.contain('interface User');
-        expect(greetingSource).not.to.contain('const user: User');
+        assert.ok(greetingSource.includes('class Greeting extends HTMLElement'));
+        assert.ok(!greetingSource.includes('interface User'));
+        assert.ok(!greetingSource.includes('const user: User'));
       });
     });
   });

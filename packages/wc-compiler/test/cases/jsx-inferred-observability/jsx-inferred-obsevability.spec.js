@@ -15,7 +15,8 @@
  *   multiple.jsx
  *   multiple-separate.jsx
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import fs from 'fs/promises';
 import { JSDOM } from 'jsdom';
 import { renderFromHTML, renderToString } from 'wc-compiler';
@@ -60,14 +61,14 @@ describe('Run WCC For ', function () {
 
     describe('<Counter> component w/ <Badge> and Inferred Observability', function () {
       it('should consume the inferredObservability flag at compile time', () => {
-        expect(meta['wcc-counter-jsx'].source).not.to.contain('inferredObservability');
+        assert.ok(!meta['wcc-counter-jsx'].source.includes('inferredObservability'));
       });
 
       it('should infer observability by generating a get observedAttributes method', () => {
         const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureGetObservedAttributes.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it('should infer observability by generating an attributeChangedCallback method', () => {
@@ -75,8 +76,8 @@ describe('Run WCC For ', function () {
         const expected = fixtureAttributeChangedCallback.replace(/ /g, '').replace(/\n/g, '');
         const [parseAttribute, callback] = expected.split('attributeChangedCallback');
 
-        expect(actual).to.contain(parseAttribute);
-        expect(actual).to.contain(`attributeChangedCallback${callback}`);
+        assert.ok(actual.includes(parseAttribute));
+        assert.ok(actual.includes(`attributeChangedCallback${callback}`));
       });
 
       it('should infer observability by merging disconnectedCallback', () => {
@@ -93,27 +94,27 @@ describe('Run WCC For ', function () {
           .replace(/ /g, '')
           .replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it('should infer observability by generating a static attribute method', () => {
         const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureStaticTemplates.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it('should infer observability by generating an effects method', () => {
         const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureEffects.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it("should infer observability by generating an import for WCC's effect function", () => {
         const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(effectImport);
+        assert.ok(actual.includes(effectImport));
       });
 
       // <wcc-badge count="0"></wcc-badge>
@@ -125,8 +126,8 @@ describe('Run WCC For ', function () {
         const badge = counterDom.querySelector('wcc-badge');
         const conditionalClassSpan = badge.querySelector('span[class="unmet"]'); // conditional class rendering
 
-        expect(badge.getAttribute('count')).to.equal('0');
-        expect(conditionalClassSpan.textContent.trim()).to.equal('0');
+        assert.equal(badge.getAttribute('count'), '0');
+        assert.equal(conditionalClassSpan.textContent.trim(), '0');
       });
 
       // <span id="one-deep" data-count={count.get()}>Top level count is {count.get()}</span>
@@ -137,8 +138,8 @@ describe('Run WCC For ', function () {
         ).window.document;
         const span = counterDom.querySelector('span#one-deep');
 
-        expect(span.textContent.trim()).to.equal('Top level count is 0');
-        expect(span.getAttribute('data-count')).to.equal('0');
+        assert.equal(span.textContent.trim(), 'Top level count is 0');
+        assert.equal(span.getAttribute('data-count'), '0');
       });
 
       // <span>You have clicked{' '}<span class="red" id="expression">{count.get()}</span>times</span>
@@ -149,7 +150,7 @@ describe('Run WCC For ', function () {
         ).window.document;
         const span = counterDom.querySelector('span#two-deep span[class="red"]');
 
-        expect(span.textContent.trim()).to.equal('0');
+        assert.equal(span.textContent.trim(), '0');
       });
 
       // <span id="three-deep">Parity is: {parity.get()}</span>
@@ -160,7 +161,7 @@ describe('Run WCC For ', function () {
         ).window.document;
         const span = counterDom.querySelector(' span#three-deep');
 
-        expect(span.textContent.trim()).to.equal('Parity is: even');
+        assert.equal(span.textContent.trim(), 'Parity is: even');
       });
 
       // <span id="non-reactive">Just some non-reactive text</span>
@@ -171,7 +172,7 @@ describe('Run WCC For ', function () {
         ).window.document;
         const span = counterDom.querySelector('span#non-reactive');
 
-        expect(span.textContent).to.equal('Just some static text');
+        assert.equal(span.textContent, 'Just some static text');
       });
     });
 
@@ -213,13 +214,13 @@ describe('Run WCC For ', function () {
         const actual = meta['wcc-greeting-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureGetObservedAttributes.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it('should generate a disconnectedCallback with effect cleanup', () => {
         const actual = meta['wcc-greeting-jsx'].source.replace(/\s+/g, '');
 
-        expect(actual).to.contain('disconnectedCallback(){this.$eff0();this.$eff1();}');
+        assert.ok(actual.includes('disconnectedCallback(){this.$eff0();this.$eff1();}'));
       });
 
       it('should infer observability by generating an attributeChangedCallback method', () => {
@@ -227,28 +228,28 @@ describe('Run WCC For ', function () {
         const expected = fixtureAttributeChangedCallback.replace(/ /g, '').replace(/\n/g, '');
         const [parseAttribute, callback] = expected.split('attributeChangedCallback');
 
-        expect(actual).to.contain(parseAttribute);
-        expect(actual).to.contain(`attributeChangedCallback${callback}`);
+        assert.ok(actual.includes(parseAttribute));
+        assert.ok(actual.includes(`attributeChangedCallback${callback}`));
       });
 
       it('should infer observability by generating a static attribute method', () => {
         const actual = meta['wcc-greeting-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureStaticTemplates.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it('should infer observability by generating an effects method', () => {
         const actual = meta['wcc-greeting-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
         const expected = fixtureEffects.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(expected);
+        assert.ok(actual.includes(expected));
       });
 
       it("should infer observability by generating an import for WCC's effect function", () => {
         const actual = meta['wcc-greeting-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
 
-        expect(actual).to.contain(effectImport);
+        assert.ok(actual.includes(effectImport));
       });
 
       // <h3>Hello {name.get()} 👋</h3>
@@ -259,7 +260,7 @@ describe('Run WCC For ', function () {
         ).window.document;
         const heading = greetingDom.querySelector('h3');
 
-        expect(heading.textContent.trim()).to.equal('Hello World 👋');
+        assert.equal(heading.textContent.trim(), 'Hello World 👋');
       });
 
       // <h3 data-name={name.get()}>Hello {name.get()} 👋</h3>
@@ -270,7 +271,7 @@ describe('Run WCC For ', function () {
         ).window.document;
         const heading = greetingDom.querySelector('h3');
 
-        expect(heading.getAttribute('data-name')).to.equal('World');
+        assert.equal(heading.getAttribute('data-name'), 'World');
       });
     });
 
@@ -281,10 +282,10 @@ describe('Run WCC For ', function () {
         );
         const source = metadata['wcc-greeting-separate-jsx'].source;
 
-        expect(html).to.contain('Hello World 👋');
-        expect(source).to.contain('GreetingSeparate.$$tmpl');
-        expect(source).not.to.contain('undefined.$$tmpl');
-        expect(source).to.contain('attributeChangedCallback');
+        assert.ok(html.includes('Hello World 👋'));
+        assert.ok(source.includes('GreetingSeparate.$$tmpl'));
+        assert.ok(!source.includes('undefined.$$tmpl'));
+        assert.ok(source.includes('attributeChangedCallback'));
       });
     });
 
@@ -298,18 +299,21 @@ describe('Run WCC For ', function () {
         const source = metadata['wcc-alias-header'].source;
         const [header, navigation] = source.split('class Navigation');
 
-        expect(html).to.equal(
+        assert.equal(
+          html,
           '<wcc-alias-header><header>Home</header></wcc-alias-header>' +
             '<wcc-alias-nav><template shadowrootmode="open"><nav>About</nav></template></wcc-alias-nav>',
         );
-        expect(header).to.include('Header.$$tmpl0(this.heading.get())');
-        expect(header).not.to.include('this.link');
-        expect(header).not.to.include('attachShadow');
-        expect(header.replace(/\s+/g, '')).to.include('disconnectedCallback(){this.$eff0();}');
-        expect(navigation).to.include('Navigation.$$tmpl0(this.link.get())');
-        expect(navigation).not.to.include('this.heading');
-        expect(navigation.replace(/\s+/g, '')).to.include(
-          'disconnectedCallback(){this.detached=true;this.$eff0();}',
+        assert.ok(header.includes('Header.$$tmpl0(this.heading.get())'));
+        assert.ok(!header.includes('this.link'));
+        assert.ok(!header.includes('attachShadow'));
+        assert.ok(header.replace(/\s+/g, '').includes('disconnectedCallback(){this.$eff0();}'));
+        assert.ok(navigation.includes('Navigation.$$tmpl0(this.link.get())'));
+        assert.ok(!navigation.includes('this.heading'));
+        assert.ok(
+          navigation
+            .replace(/\s+/g, '')
+            .includes('disconnectedCallback(){this.detached=true;this.$eff0();}'),
         );
       });
 
@@ -321,16 +325,17 @@ describe('Run WCC For ', function () {
         const Counter = customElements.get('wcc-mixed-counter');
         const Badge = customElements.get('wcc-mixed-badge');
 
-        expect(html).to.equal(
+        assert.equal(
+          html,
           '<wcc-mixed-counter><p>1</p></wcc-mixed-counter>' +
             '<wcc-mixed-badge><span>Count: 0</span></wcc-mixed-badge>',
         );
-        expect(Counter.observedAttributes).to.deep.equal(['count']);
-        expect(Counter.prototype.attributeChangedCallback).to.be.a('function');
-        expect(Badge.observedAttributes).to.deep.equal(['count']);
-        expect(Badge.prototype.attributeChangedCallback).to.be.undefined;
-        expect(Badge.prototype.disconnectedCallback).to.be.undefined;
-        expect(Badge.parseAttribute).to.be.undefined;
+        assert.deepEqual(Counter.observedAttributes, ['count']);
+        assert.equal(typeof Counter.prototype.attributeChangedCallback, 'function');
+        assert.deepEqual(Badge.observedAttributes, ['count']);
+        assert.equal(Badge.prototype.attributeChangedCallback, undefined);
+        assert.equal(Badge.prototype.disconnectedCallback, undefined);
+        assert.equal(Badge.parseAttribute, undefined);
       });
 
       it('keeps reactive templates and shadow roots local to each class with an aliased default', async () => {
@@ -341,17 +346,16 @@ describe('Run WCC For ', function () {
         );
         const source = metadata['wcc-reactive-header'].source;
 
-        expect(html).to.equal(
+        assert.equal(
+          html,
           '<wcc-reactive-header><header>Home</header></wcc-reactive-header>' +
             '<wcc-reactive-nav><template shadowrootmode="open"><nav>About</nav></template></wcc-reactive-nav>',
         );
-        expect(customElements.get('wcc-reactive-header').observedAttributes).to.deep.equal([
-          'heading',
-        ]);
-        expect(customElements.get('wcc-reactive-nav').observedAttributes).to.deep.equal(['link']);
-        expect(source).to.include('Header.$$tmpl0(this.heading.get())');
-        expect(source).to.include('Navigation.$$tmpl0(this.link.get())');
-        expect(source.replace(/\s+/g, '').split(effectImport)).to.have.length(2);
+        assert.deepEqual(customElements.get('wcc-reactive-header').observedAttributes, ['heading']);
+        assert.deepEqual(customElements.get('wcc-reactive-nav').observedAttributes, ['link']);
+        assert.ok(source.includes('Header.$$tmpl0(this.heading.get())'));
+        assert.ok(source.includes('Navigation.$$tmpl0(this.link.get())'));
+        assert.equal(source.replace(/\s+/g, '').split(effectImport).length, 2);
       });
     });
 
@@ -362,14 +366,14 @@ describe('Run WCC For ', function () {
         );
         const source = metadata['wcc-greeting-disabled-jsx'].source.replace(/\s+/g, '');
 
-        expect(source).not.to.contain('inferredObservability');
-        expect(source).not.to.contain('observedAttributes');
-        expect(source).not.to.contain('attributeChangedCallback');
-        expect(source).not.to.contain('disconnectedCallback');
-        expect(source).not.to.contain('$$tmpl');
-        expect(source).not.to.contain('$eff');
-        expect(source).not.to.contain(effectImport);
-        expect(html).to.contain('Hello World 👋');
+        assert.ok(!source.includes('inferredObservability'));
+        assert.ok(!source.includes('observedAttributes'));
+        assert.ok(!source.includes('attributeChangedCallback'));
+        assert.ok(!source.includes('disconnectedCallback'));
+        assert.ok(!source.includes('$$tmpl'));
+        assert.ok(!source.includes('$eff'));
+        assert.ok(!source.includes(effectImport));
+        assert.ok(html.includes('Hello World 👋'));
       });
     });
 
@@ -386,7 +390,7 @@ describe('Run WCC For ', function () {
           new URL('./fixtures/markup/effects.txt', import.meta.url),
           'utf-8',
         );
-        expect(source).to.contain(expected.replace(/\s+/g, ''));
+        assert.ok(source.includes(expected.replace(/\s+/g, '')));
       });
     });
   });

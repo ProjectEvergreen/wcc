@@ -14,7 +14,8 @@
  *   pages/
  *     index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -30,17 +31,17 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have the expected static content for the page', function () {
-      expect(dom.window.document.querySelector('h1').textContent).to.equal('Home Page');
+      assert.equal(dom.window.document.querySelector('h1').textContent, 'Home Page');
     });
 
     it('should have a <header> tag within the document', function () {
-      expect(dom.window.document.querySelectorAll('header').length).to.equal(1);
+      assert.equal(dom.window.document.querySelectorAll('header').length, 1);
     });
 
     it('should have two links within the <nav> element sourced from a JSON file', function () {
       const links = dom.window.document.querySelectorAll('header nav ul li');
 
-      expect(links.length).to.equal(2);
+      assert.equal(links.length, 2);
     });
   });
 });

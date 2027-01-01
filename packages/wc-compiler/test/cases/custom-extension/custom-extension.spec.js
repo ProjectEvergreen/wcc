@@ -11,7 +11,8 @@
  *   banner.js
  *   footer.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderFromHTML } from 'wc-compiler';
 
@@ -31,22 +32,23 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should NOT have a <head> tag in the content of the page', function () {
-      expect(rawHtml.indexOf('<head>') >= 0).to.equal(false);
+      assert.equal(rawHtml.indexOf('<head>') >= 0, false);
     });
 
     it('should NOT have a <title> tag in the content of the page', function () {
-      expect(rawHtml.indexOf('<title>') >= 0).to.equal(false);
+      assert.equal(rawHtml.indexOf('<title>') >= 0, false);
     });
 
     it('should NOT have a <body> tag in the content of the page', function () {
-      expect(rawHtml.indexOf('<body>') >= 0).to.equal(false);
+      assert.equal(rawHtml.indexOf('<body>') >= 0, false);
     });
 
     it('should have one top level <wcc-footer> element with a <template> with an open shadowroot', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('wcc-footer template[shadowrootmode="open"]').length,
-      ).to.equal(1);
-      expect(dom.window.document.querySelectorAll('template').length).to.equal(1);
+        1,
+      );
+      assert.equal(dom.window.document.querySelectorAll('template').length, 1);
     });
 
     describe('<footer> component and content', function () {
@@ -60,11 +62,15 @@ describe('Run WCC For ', function () {
       });
 
       it('should have one <footer> tag within the <template> shadowroot', function () {
-        expect(footer.window.document.querySelectorAll('footer').length).to.equal(1);
+        assert.equal(footer.window.document.querySelectorAll('footer').length, 1);
       });
 
       it('should have the expected content for the <footer> tag', function () {
-        expect(footer.window.document.querySelectorAll('h4 a').textContent).to.contain(/My Blog/);
+        const banner = footer.window.document.querySelector('wcc-banner template');
+        const links = banner.content.querySelectorAll('h4 a');
+
+        assert.equal(links.length, 1);
+        assert.match(links[0].textContent, /My Blog/);
       });
     });
   });

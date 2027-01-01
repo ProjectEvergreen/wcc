@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import fs from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
@@ -22,15 +23,16 @@ describe('JSX private members and event listeners', () => {
     const source = counter.metadata['wcc-private-counter'].source;
     const document = new JSDOM(counter.html).window.document;
 
-    expect(document.querySelector('section').getAttribute('title')).to.equal(
+    assert.equal(
+      document.querySelector('section').getAttribute('title'),
       'Private <counter> & "label"',
     );
-    expect(document.querySelector('p').textContent).to.equal('Count: 0');
-    expect(document.querySelectorAll('p')[1].textContent).to.equal('Value: 0');
-    expect(document.querySelector('#title').textContent).to.equal('Private <counter> & "label"');
+    assert.equal(document.querySelector('p').textContent, 'Count: 0');
+    assert.equal(document.querySelectorAll('p')[1].textContent, 'Value: 0');
+    assert.equal(document.querySelector('#title').textContent, 'Private <counter> & "label"');
 
-    expect(source).to.contain('PrivateCounter.$$wccChild(this.#getTitle())');
-    expect(source).to.contain('PrivateCounter.$$wccChild(PrivateCounter.#format(this.#count))');
+    assert.ok(source.includes('PrivateCounter.$$wccChild(this.#getTitle())'));
+    assert.ok(source.includes('PrivateCounter.$$wccChild(PrivateCounter.#format(this.#count))'));
   });
 
   it('should emit class-scoped listeners after mounting, preserving private and local references', async () => {
@@ -40,32 +42,34 @@ describe('JSX private members and event listeners', () => {
       'utf8',
     );
 
-    expect(compact(source)).to.contain(compact(expected));
-    expect(source.indexOf('this.innerHTML =')).to.be.lessThan(
-      source.indexOf("this.querySelector(':scope > section"),
+    assert.ok(compact(source).includes(compact(expected)));
+    assert.ok(
+      source.indexOf('this.innerHTML =') < source.indexOf("this.querySelector(':scope > section"),
     );
-    expect(
-      source.match(/this\.querySelector\(':scope > section:nth-of-type\(1\)'\)/g),
-    ).to.have.length(1);
+    assert.equal(
+      source.match(/this\.querySelector\(':scope > section:nth-of-type\(1\)'\)/g)?.length,
+      1,
+    );
   });
 
   it('should compile typed private handlers against the shadow root after mounting', () => {
     const source = heading.metadata['wcc-private-heading'].source;
     const document = new JSDOM(heading.html).window.document;
 
-    expect(compact(source)).to.contain(
-      compact(`
+    assert.ok(
+      compact(source).includes(
+        compact(`
       const $evRoot0 = this.$$root('h1:nth-of-type(1)');
       $evRoot0?.addEventListener('click', event => this.#sayHello(event));
     `),
+      ),
     );
-    expect(source.indexOf('this.shadowRoot.innerHTML =')).to.be.lessThan(
-      source.indexOf('const $evRoot0 ='),
-    );
+    assert.ok(source.indexOf('this.shadowRoot.innerHTML =') < source.indexOf('const $evRoot0 ='));
 
-    expect(
+    assert.equal(
       document.querySelector('template').content.querySelector('h1').textContent.trim(),
-    ).to.equal('Hello');
+      'Hello',
+    );
   });
 
   it('should reuse populated Shadow DOM for initial listener setup and mount content on later renders', async () => {
@@ -75,8 +79,8 @@ describe('JSX private members and event listeners', () => {
       'utf8',
     );
 
-    expect(compact(source)).to.contain('#evInitialized=false;');
-    expect(compact(source)).to.contain(compact(expected));
+    assert.ok(compact(source).includes('#evInitialized=false;'));
+    assert.ok(compact(source).includes(compact(expected)));
   });
 
   it('should generate effects for private signal reads and aliases', async () => {
@@ -87,25 +91,27 @@ describe('JSX private members and event listeners', () => {
       'utf8',
     );
 
-    expect(compact(source)).to.contain(compact(expected));
+    assert.ok(compact(source).includes(compact(expected)));
     // <p>Public: {this.count.get()}</p> observes the public State even alongside this.#count.
-    expect(compact(source)).to.contain("staticgetobservedAttributes(){return['count'];}");
-    expect(compact(source)).to.contain(
-      'disconnectedCallback(){this.$eff0();this.$eff1();this.$eff2();this.$eff3();this.$eff4();this.$eff5();}',
+    assert.ok(compact(source).includes("staticgetobservedAttributes(){return['count'];}"));
+    assert.ok(
+      compact(source).includes(
+        'disconnectedCallback(){this.$eff0();this.$eff1();this.$eff2();this.$eff3();this.$eff4();this.$eff5();}',
+      ),
     );
-    expect(source).to.contain('PrivateSignals.$$tmpl2(this.count.get())');
+    assert.ok(source.includes('PrivateSignals.$$tmpl2(this.count.get())'));
 
-    expect(document.querySelector('span').textContent).to.equal('Alias: 0');
-    expect(document.querySelector('p').textContent).to.equal('Direct: 0');
-    expect(document.querySelector('section').getAttribute('title')).to.equal('even');
+    assert.equal(document.querySelector('span').textContent, 'Alias: 0');
+    assert.equal(document.querySelector('p').textContent, 'Direct: 0');
+    assert.equal(document.querySelector('section').getAttribute('title'), 'even');
   });
 
   it('should infer effects for direct private signal reads', () => {
     const source = heading.metadata['wcc-private-heading'].source;
 
-    expect(source).to.contain('PrivateHeading.$$tmpl0(this.#greeting.get())');
-    expect(source).to.contain("this.$el0.setAttribute('title', this.#greeting.get())");
-    expect(compact(source)).to.contain('staticgetobservedAttributes(){return[];}');
+    assert.ok(source.includes('PrivateHeading.$$tmpl0(this.#greeting.get())'));
+    assert.ok(source.includes("this.$el0.setAttribute('title', this.#greeting.get())"));
+    assert.ok(compact(source).includes('staticgetobservedAttributes(){return[];}'));
   });
   it('should emit per-item private loop listeners and a binding-only pass for existing DSD', async () => {
     const source = loopEvents.metadata['wcc-private-loop-events'].source;
@@ -114,7 +120,7 @@ describe('JSX private members and event listeners', () => {
       'utf8',
     );
 
-    expect(compact(source)).to.contain(compact(expected));
+    assert.ok(compact(source).includes(compact(expected)));
   });
 
   it('should compile a helper-returned public handler alongside direct private loop listeners', async () => {
@@ -124,6 +130,6 @@ describe('JSX private members and event listeners', () => {
       'utf8',
     );
 
-    expect(compact(source)).to.contain(compact(expected));
+    assert.ok(compact(source).includes(compact(expected)));
   });
 });

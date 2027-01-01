@@ -10,7 +10,8 @@
  *   index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -25,7 +26,8 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a heading tag with text content equal to "document.createDocumentFragment()"', function () {
-      expect(dom.window.document.querySelectorAll('h2')[0].textContent).to.equal(
+      assert.equal(
+        dom.window.document.querySelectorAll('h2')[0].textContent,
         'document.createDocumentFragment()',
       );
     });
@@ -33,7 +35,8 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a heading tag with text content equal to new "DocumentFragment()"', function () {
-      expect(dom.window.document.querySelectorAll('h2')[1].textContent).to.equal(
+      assert.equal(
+        dom.window.document.querySelectorAll('h2')[1].textContent,
         'new DocumentFragment()',
       );
     });

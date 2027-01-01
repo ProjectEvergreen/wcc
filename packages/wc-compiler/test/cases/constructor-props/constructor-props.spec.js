@@ -10,7 +10,8 @@
  *   index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -31,21 +32,24 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a heading tag with the postId', function () {
-      expect(dom.window.document.querySelectorAll('h1')[0].textContent).to.equal(
+      assert.equal(
+        dom.window.document.querySelectorAll('h1')[0].textContent,
         `Fetched Post ID: ${postId}`,
       );
     });
 
     it('should have a second heading tag with the title', function () {
-      expect(dom.window.document.querySelectorAll('h2')[0].textContent).to.equal(
+      assert.equal(
+        dom.window.document.querySelectorAll('h2')[0].textContent,
         'sunt aut facere repellat provident occaecati excepturi optio reprehenderit',
       );
     });
 
     it('should have a heading tag with the body', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('p')[0].textContent.startsWith('quia et suscipit'),
-      ).to.equal(true);
+        true,
+      );
     });
   });
 });

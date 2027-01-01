@@ -12,7 +12,8 @@
  *   header.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { renderToString, renderFromHTML } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
@@ -33,11 +34,11 @@ describe('Run WCC For ', function () {
       });
 
       it('should not throw an error', function () {
-        expect(rawHtml).to.equal(undefined);
+        assert.equal(rawHtml, undefined);
       });
 
       it('should not have any definition', function () {
-        expect(Object.keys(meta).length).to.equal(0);
+        assert.equal(Object.keys(meta).length, 0);
       });
 
       it('renders an unregistered default export without returning a metadata key', async () => {
@@ -45,8 +46,8 @@ describe('Run WCC For ', function () {
           new URL('./src/footer.js', import.meta.url),
         );
 
-        expect(html).to.include('<footer>This is the footer component.</footer>');
-        expect(metadata).to.deep.equal({});
+        assert.ok(html.includes('<footer>This is the footer component.</footer>'));
+        assert.deepEqual(metadata, {});
       });
 
       it('does not wrap a root whose define call never ran', async () => {
@@ -54,9 +55,9 @@ describe('Run WCC For ', function () {
           new URL('./src/header.js', import.meta.url),
         );
 
-        expect(html).to.include('<header>This is the header component.</header>');
-        expect(html).not.to.include('<app-no-define-header>');
-        expect(metadata['app-no-define-header'].isEntry).to.equal(false);
+        assert.ok(html.includes('<header>This is the header component.</header>'));
+        assert.ok(!html.includes('<app-no-define-header>'));
+        assert.equal(metadata['app-no-define-header'].isEntry, false);
       });
     });
 
@@ -87,13 +88,14 @@ describe('Run WCC For ', function () {
       });
 
       it('should leave unregistered tags unchanged even with a default export', function () {
-        expect(rawHtml.replace(/ /g, '').replace(/\n/g, '')).to.equal(
+        assert.equal(
+          rawHtml.replace(/ /g, '').replace(/\n/g, ''),
           contents.replace(/ /g, '').replace(/\n/g, ''),
         );
       });
 
       it('should only discover the definition in the header module', function () {
-        expect(Object.keys(meta)).to.deep.equal(['app-no-define-header']);
+        assert.deepEqual(Object.keys(meta), ['app-no-define-header']);
       });
 
       it('should preserve fallback content without registration or a default export', async function () {
@@ -102,8 +104,8 @@ describe('Run WCC For ', function () {
           new URL('./src/no-define.js', import.meta.url),
         ]);
 
-        expect(html).to.equal(input);
-        expect(metadata).to.deep.equal({});
+        assert.equal(html, input);
+        assert.deepEqual(metadata, {});
       });
     });
   });

@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import * as nodeModule from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -24,39 +25,37 @@ function inspect(fixture) {
 // Bundle stats measure initial and total bytes. They can stay unchanged if, for
 // example, rendering TypeScript starts loading a lazy JSX chunk. Check which
 // dependencies each input actually requests and when WCC installs Signal.
-describe('On-demand compiler dependencies', function () {
-  before(function () {
-    // The standard suite also runs on Node 18 and 20, which lack synchronous hooks.
-    if (!nodeModule.registerHooks) this.skip();
-  });
-
+//
+// TODO: Once the minimum Node version is 22.18.0, remove the registerHooks skip,
+// the nodeModule import, and --experimental-strip-types from inspect().
+describe('On-demand compiler dependencies', { skip: !nodeModule.registerHooks }, function () {
   it('renders JavaScript without loading any transforms or signals', function () {
     const { loaded, signal } = inspect('./fixtures/greeting.js');
 
-    expect(loaded).to.be.empty;
-    expect(signal).to.be.false;
+    assert.deepEqual(loaded, []);
+    assert.equal(signal, false);
   });
 
   it('loads only the TypeScript transform for TypeScript', function () {
     const { loaded, signal } = inspect('./fixtures/footer.ts');
 
-    expect(loaded).to.have.members(['sucrase']);
-    expect(signal).to.be.false;
+    assert.deepEqual(loaded, ['sucrase']);
+    assert.equal(signal, false);
   });
 
   it('compiles JSX through the public export without installing signals', function () {
     const { loaded, signal } = inspect('wc-compiler/jsx');
 
-    expect(loaded).to.have.members(jsx);
-    expect(signal).to.be.false;
+    assert.deepEqual(loaded.sort(), [...jsx].sort());
+    assert.equal(signal, false);
   });
 
   for (const [format, fixture] of Object.entries({ JSX: 'header.jsx', TSX: 'counter.tsx' })) {
     it(`loads JSX transforms and installs signals when rendering ${format}`, function () {
       const { loaded, signal } = inspect(`./fixtures/${fixture}`);
 
-      expect(loaded).to.have.members(deferred);
-      expect(signal).to.be.true;
+      assert.deepEqual(loaded.sort(), [...deferred].sort());
+      assert.equal(signal, true);
     });
   }
 });

@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 import { renderFromHTML } from 'wc-compiler';
@@ -10,7 +11,7 @@ function expectOutput(source, fixture) {
     new URL(`./fixtures/conditions/${fixture}.txt`, import.meta.url),
     'utf-8',
   );
-  expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
+  assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
 }
 
 describe('JSX conditionals', () => {
@@ -30,36 +31,37 @@ describe('JSX conditionals', () => {
     // {active ? <b>{this.#label}</b> : <i>Inactive</i>}
     // {active && <span>Active</span>} {active || <span>Fallback</span>}
     it('renders the consequent and short-circuit children', () => {
-      expect(document.querySelector('#ternary > b').textContent).to.equal('<selected> & text');
-      expect(document.querySelector('#ternary selected')).to.equal(null);
-      expect(document.querySelector('#and > span').textContent).to.equal('Active');
-      expect(document.querySelector('#or').textContent).to.equal('');
+      assert.equal(document.querySelector('#ternary > b').textContent, '<selected> & text');
+      assert.equal(document.querySelector('#ternary selected'), null);
+      assert.equal(document.querySelector('#and > span').textContent, 'Active');
+      assert.equal(document.querySelector('#or').textContent, '');
     });
 
     // const saved = active ? <em>Saved</em> : '<fallback>';
     // const heading = active => active ? <strong>Helper</strong> : null;
     // {saved} {heading(active)} {active ? <><b>First</b><i>Second</i></> : null}
     it('preserves JSX saved in variables, returned by helpers and grouped in fragments', () => {
-      expect(document.querySelector('#saved > em').textContent).to.equal('Saved');
-      expect(document.querySelector('#saved > strong').textContent).to.equal('Helper');
-      expect(
+      assert.equal(document.querySelector('#saved > em').textContent, 'Saved');
+      assert.equal(document.querySelector('#saved > strong').textContent, 'Helper');
+      assert.deepEqual(
         [...document.querySelector('#fragment').children].map((child) => child.textContent),
-      ).to.deep.equal(['First', 'Second']);
+        ['First', 'Second'],
+      );
     });
 
     // const fallback = this.getAttribute('fallback');
     // {fallback ?? <span>Nullish</span>} {0 && <span>Unused</span>} {active ? null : false}
     it('renders nullish fallbacks and zero while omitting empty conditional results', () => {
-      expect(document.querySelector('#nullish > span').textContent).to.equal('Nullish');
-      expect(document.querySelector('#zero').textContent).to.equal('0');
-      expect(document.querySelector('#empty').textContent).to.equal('');
+      assert.equal(document.querySelector('#nullish > span').textContent, 'Nullish');
+      assert.equal(document.querySelector('#zero').textContent, '0');
+      assert.equal(document.querySelector('#empty').textContent, '');
     });
 
     // let reads = 0; const read = () => ++reads;
     // {read() === 1 ? <span>{read()}</span> : fail()} {false && fail()} {true || fail()}
     it('evaluates the selected branch once and skips unselected expressions', () => {
-      expect(document.querySelector('#lazy').textContent.trim()).to.equal('2');
-      expect(document.querySelector('#reads').textContent).to.equal('2');
+      assert.equal(document.querySelector('#lazy').textContent.trim(), '2');
+      assert.equal(document.querySelector('#reads').textContent, '2');
     });
 
     // {true ? <p>Conditional sibling</p> : null}
@@ -69,16 +71,17 @@ describe('JSX conditionals', () => {
         .querySelector('#reactive-sibling')
         .getAttributeNames()
         .find((name) => name.startsWith('data-wcc-target-'));
-      expect(marker).to.be.a('string');
+      assert.equal(typeof marker, 'string');
       const selector = `[${marker}]`;
       expectOutput(source, 'connected-callback');
       expectOutput(source, 'root-lookup');
-      expect(document.querySelector(selector).id).to.equal('reactive-sibling');
-      expect(document.querySelector(selector).getAttribute('title')).to.equal('Reactive sibling');
-      expect(document.querySelector('#conditional-sibling').textContent).to.equal(
+      assert.equal(document.querySelector(selector).id, 'reactive-sibling');
+      assert.equal(document.querySelector(selector).getAttribute('title'), 'Reactive sibling');
+      assert.equal(
+        document.querySelector('#conditional-sibling').textContent,
         'Conditional sibling',
       );
-      expect(source).not.to.contain('p:nth-of-type');
+      assert.ok(!source.includes('p:nth-of-type'));
     });
 
     // {active ? <><button onclick={() => this.select(user.id)} />
@@ -87,7 +90,7 @@ describe('JSX conditionals', () => {
     // {fallback ?? <button onclick={this.#reset} />}
     it('keeps captured locals and private handlers in render-scoped branch callbacks', () => {
       expectOutput(source, 'render');
-      expect(document.querySelectorAll('[onclick]')).to.have.length(0);
+      assert.equal(document.querySelectorAll('[onclick]').length, 0);
       const buttons = [
         'captured-handler',
         'private-handler',
@@ -96,14 +99,11 @@ describe('JSX conditionals', () => {
         'static-handler',
       ].map((id) => document.getElementById(id));
       const marker = buttons[0].getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
-      expect(marker).to.be.a('string');
-      expect(buttons.map((button) => button.getAttribute(marker))).to.deep.equal([
-        '0',
-        '1',
-        '2',
-        '3',
-        '4',
-      ]);
+      assert.equal(typeof marker, 'string');
+      assert.deepEqual(
+        buttons.map((button) => button.getAttribute(marker)),
+        ['0', '1', '2', '3', '4'],
+      );
     });
   });
 
@@ -120,31 +120,31 @@ describe('JSX conditionals', () => {
     // {active && <span>Active</span>} {active || <span>Fallback</span>}
     // {active ? <><b>First</b><i>Second</i></> : null} {active ? null : false}
     it('renders the alternate and logical fallback while omitting unselected JSX', () => {
-      expect(document.querySelector('#ternary > i').textContent).to.equal('Inactive');
-      expect(document.querySelector('#and').textContent).to.equal('');
-      expect(document.querySelector('#or > span').textContent).to.equal('Fallback');
-      expect(document.querySelector('#fragment').children).to.have.length(0);
-      expect(document.querySelector('#empty').textContent).to.equal('');
+      assert.equal(document.querySelector('#ternary > i').textContent, 'Inactive');
+      assert.equal(document.querySelector('#and').textContent, '');
+      assert.equal(document.querySelector('#or > span').textContent, 'Fallback');
+      assert.equal(document.querySelector('#fragment').children.length, 0);
+      assert.equal(document.querySelector('#empty').textContent, '');
     });
 
     // const saved = active ? <em>Saved</em> : '<fallback>';
     // const heading = active => active ? <strong>Helper</strong> : null;
     // {saved} {heading(active)} // Text fallback, no helper markup when active is false.
     it('escapes an ordinary fallback value and omits the helper result', () => {
-      expect(document.querySelector('#saved').textContent.trim()).to.equal('<fallback>');
-      expect(document.querySelector('#saved').children).to.have.length(0);
+      assert.equal(document.querySelector('#saved').textContent.trim(), '<fallback>');
+      assert.equal(document.querySelector('#saved').children.length, 0);
     });
 
     // Unselected ternary/&& buttons register nothing; the ?? fallback and static button remain.
     it('registers callbacks only for the selected branches', () => {
-      expect(document.getElementById('captured-handler')).to.equal(null);
-      expect(document.getElementById('private-handler')).to.equal(null);
-      expect(document.getElementById('logical-handler')).to.equal(null);
+      assert.equal(document.getElementById('captured-handler'), null);
+      assert.equal(document.getElementById('private-handler'), null);
+      assert.equal(document.getElementById('logical-handler'), null);
       const fallback = document.getElementById('nullish-handler');
       const marker = fallback.getAttributeNames().find((name) => name.startsWith('data-wcc-ev-'));
-      expect(marker).to.be.a('string');
-      expect(fallback.getAttribute(marker)).to.equal('0');
-      expect(document.getElementById('static-handler').getAttribute(marker)).to.equal('1');
+      assert.equal(typeof marker, 'string');
+      assert.equal(fallback.getAttribute(marker), '0');
+      assert.equal(document.getElementById('static-handler').getAttribute(marker), '1');
     });
   });
 
@@ -160,22 +160,23 @@ describe('JSX conditionals', () => {
       const document = new JSDOM(html).window.document;
       const days = document.querySelectorAll('.day');
 
-      expect(days).to.have.length(3);
-      expect(days[0].querySelector('.empty')).not.to.equal(null);
-      expect(days[0].textContent.trim()).to.equal('');
-      expect(days[1].textContent.trim()).to.equal('1');
-      expect(days[1].children).to.have.length(0);
-      expect(
+      assert.equal(days.length, 3);
+      assert.notEqual(days[0].querySelector('.empty'), null);
+      assert.equal(days[0].textContent.trim(), '');
+      assert.equal(days[1].textContent.trim(), '1');
+      assert.equal(days[1].children.length, 0);
+      assert.deepEqual(
         [...days[2].querySelectorAll('a')].map((link) => [
           link.textContent.trim(),
           link.title,
           link.getAttribute('href'),
         ]),
-      ).to.deep.equal([
-        ['Music <live>', 'Music <live>', '/events/2/'],
-        ['Art & craft', 'Art & craft', '/events/2/'],
-      ]);
-      expect(days[2].querySelector('live')).to.equal(null);
+        [
+          ['Music <live>', 'Music <live>', '/events/2/'],
+          ['Art & craft', 'Art & craft', '/events/2/'],
+        ],
+      );
+      assert.equal(days[2].querySelector('live'), null);
     });
   });
 
@@ -183,16 +184,15 @@ describe('JSX conditionals', () => {
     // <section>{true ? <p>Conditional</p> : null}{this.#value.get()}</section>
     // A parent textContent effect would erase the conditional paragraph.
     it('rejects reactive text sharing its parent with dynamic markup', async () => {
-      try {
-        await renderFromHTML('<wcc-mixed-conditional-text></wcc-mixed-conditional-text>', [
+      await assert.rejects(
+        renderFromHTML('<wcc-mixed-conditional-text></wcc-mixed-conditional-text>', [
           new URL('./src/mixed-reactive-text.tsx', import.meta.url),
-        ]);
-        expect.fail('Expected an unsupported reactive text diagnostic');
-      } catch (error) {
-        expect(error.message).to.equal(
-          'Reactive text cannot share a parent with dynamic JSX. Wrap the signal read in its own element.',
-        );
-      }
+        ]),
+        {
+          message:
+            'Reactive text cannot share a parent with dynamic JSX. Wrap the signal read in its own element.',
+        },
+      );
     });
   });
 });

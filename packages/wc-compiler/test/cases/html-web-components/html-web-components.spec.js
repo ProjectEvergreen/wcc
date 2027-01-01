@@ -14,7 +14,8 @@
  *   pages/
  *     index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import fs from 'fs/promises';
 import { renderToString } from 'wc-compiler';
@@ -41,19 +42,20 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should not have any <template> tags within the document', function () {
-      expect(dom.window.document.querySelectorAll('template').length).to.equal(0);
+      assert.equal(dom.window.document.querySelectorAll('template').length, 0);
     });
 
     it('should only have one <wcc-picture-frame> tag', function () {
-      expect(pictureFrame.length).to.equal(1);
+      assert.equal(pictureFrame.length, 1);
     });
 
     it('should have the expected image from userland in the HTML', () => {
       const img = pictureFrame[0].querySelectorAll('.picture-frame img');
 
-      expect(img.length).to.equal(1);
-      expect(img[0].getAttribute('alt')).to.equal('Greenwood logo');
-      expect(img[0].getAttribute('src')).to.equal(
+      assert.equal(img.length, 1);
+      assert.equal(img[0].getAttribute('alt'), 'Greenwood logo');
+      assert.equal(
+        img[0].getAttribute('src'),
         'https://www.greenwoodjs.io/assets/greenwood-logo-og.png',
       );
     });
@@ -61,29 +63,30 @@ describe('Run WCC For ', function () {
     it('should have the expected Author name <span> from userland in the HTML', () => {
       const img = pictureFrame[0].querySelectorAll('.picture-frame img + br + span');
 
-      expect(img.length).to.equal(1);
-      expect(img[0].textContent).to.equal('Author: WCC');
+      assert.equal(img.length, 1);
+      assert.equal(img[0].textContent, 'Author: WCC');
     });
 
     it('should have the expected title attribute content in the nested <wcc-caption> tag', () => {
       const caption = pictureFrame[0].querySelectorAll('.picture-frame wcc-caption .caption');
       const heading = caption[0].querySelectorAll('.heading');
 
-      expect(caption.length).to.equal(1);
-      expect(heading.length).to.equal(1);
-      expect(heading[0].textContent).to.equal('Greenwood');
+      assert.equal(caption.length, 1);
+      assert.equal(heading.length, 1);
+      assert.equal(heading[0].textContent, 'Greenwood');
     });
 
     it('should have the expected copyright content in the nested <wcc-caption> tag', () => {
       const caption = pictureFrame[0].querySelectorAll('.picture-frame wcc-caption .caption');
       const span = caption[0].querySelectorAll('span');
 
-      expect(span.length).to.equal(1);
-      expect(span[0].textContent).to.equal('© 2024');
+      assert.equal(span.length, 1);
+      assert.equal(span[0].textContent, '© 2024');
     });
 
     it('should have the expected recursively generated HTML', () => {
-      expect(actualHtml.replace(/ /g, '').replace(/\n/g, '')).to.equal(
+      assert.equal(
+        actualHtml.replace(/ /g, '').replace(/\n/g, ''),
         expectedHtml.replace(/ /g, '').replace(/\n/g, ''),
       );
     });

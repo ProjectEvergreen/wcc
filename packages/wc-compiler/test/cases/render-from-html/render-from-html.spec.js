@@ -11,7 +11,8 @@
  *     navigation.js
  *     header.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderFromHTML } from 'wc-compiler';
 
@@ -49,68 +50,68 @@ describe('Run WCC ', function () {
         const markup = '<head><title>My page</title></head>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('closes a standalone <head> with an omitted end tag without adding a <body>', async function () {
         const { html } = await renderFromHTML('<head><title>My page</title>');
 
-        expect(html).to.equal('<head><title>My page</title></head>');
+        assert.equal(html, '<head><title>My page</title></head>');
       });
 
       it('keeps an empty <body> when the preceding </head> is omitted', async function () {
         const { html } = await renderFromHTML('<head><title>My page</title><body></body>');
 
-        expect(html).to.equal('<head><title>My page</title></head><body></body>');
+        assert.equal(html, '<head><title>My page</title></head><body></body>');
       });
 
       it('preserves attributes on a standalone <head>', async function () {
         const markup = '<head id="meta"><title>My page</title></head>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('preserves a standalone <body> without adding <html> or <head>', async function () {
         const markup = '<body><p>Hello</p></body>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('preserves attributes on a standalone <body>', async function () {
         const markup = '<body class="page"><p>Hello</p></body>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('keeps explicitly empty <head> and <body> siblings', async function () {
         const markup = '<head></head><body></body>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('preserves <head> content in an explicit HTML document', async function () {
         const markup = '<html><head><title>My page</title></head><body><p>Hello</p></body></html>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('preserves comments around a standalone <head>', async function () {
         const markup = '<!-- header --><head></head><!-- <body> -->';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('ignores document tags in script text', async function () {
         const markup = '<script>const example = "<html>";</script>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('ignores document tags in attributes and head scripts', async function () {
@@ -118,7 +119,7 @@ describe('Run WCC ', function () {
           '<head><meta content="<body>"><script>const example = "<html>";</script></head>';
         const { html } = await renderFromHTML(markup);
 
-        expect(html).to.equal(markup);
+        assert.equal(html, markup);
       });
 
       it('normalizes omitted tags in a full HTML document', async function () {
@@ -126,7 +127,8 @@ describe('Run WCC ', function () {
           '<html><title>My page</title><main>Hello</main></html>',
         );
 
-        expect(html).to.equal(
+        assert.equal(
+          html,
           '<html><head><title>My page</title></head><body><main>Hello</main></body></html>',
         );
       });
@@ -136,30 +138,30 @@ describe('Run WCC ', function () {
           '<body><table><tr><td>Hello</td></tr></table></body>',
         );
 
-        expect(html).to.equal('<body><table><tbody><tr><td>Hello</td></tr></tbody></table></body>');
+        assert.equal(html, '<body><table><tbody><tr><td>Hello</td></tr></tbody></table></body>');
       });
     });
 
     describe('static page content', function () {
       it('should have the expected <html> tag the page', function () {
-        expect(rawHtml.indexOf('<html>') >= 0).to.equal(true);
+        assert.equal(rawHtml.indexOf('<html>') >= 0, true);
       });
 
       it('should have the expected <title> tag the page', function () {
-        expect(dom.window.document.querySelectorAll('html').length).to.equal(1);
-        expect(dom.window.document.querySelector('title').textContent).to.equal('WCC');
+        assert.equal(dom.window.document.querySelectorAll('html').length, 1);
+        assert.equal(dom.window.document.querySelector('title').textContent, 'WCC');
       });
 
       it('should have the expected <head> tag the page', function () {
-        expect(rawHtml.indexOf('<head>') >= 0).to.equal(true);
+        assert.equal(rawHtml.indexOf('<head>') >= 0, true);
       });
 
       it('should have the expected <body> tag the page', function () {
-        expect(rawHtml.indexOf('<body>') >= 0).to.equal(true);
+        assert.equal(rawHtml.indexOf('<body>') >= 0, true);
       });
 
       it('should have the expected static content for the page', function () {
-        expect(dom.window.document.querySelector('h1').textContent).to.equal('Home Page');
+        assert.equal(dom.window.document.querySelector('h1').textContent, 'Home Page');
       });
     });
 
@@ -174,13 +176,13 @@ describe('Run WCC ', function () {
       });
 
       it('should have a <header> tag within the <template> shadowroot', function () {
-        expect(headerContentsDom.window.document.querySelectorAll('header').length).to.equal(1);
+        assert.equal(headerContentsDom.window.document.querySelectorAll('header').length, 1);
       });
 
       it('should have expected content within the <header> tag', function () {
         const content = headerContentsDom.window.document.querySelector('header a h4').textContent;
 
-        expect(content).to.contain(TITLE);
+        assert.ok(content.includes(TITLE));
       });
 
       describe('nested navigation element', function () {
@@ -195,30 +197,30 @@ describe('Run WCC ', function () {
         });
 
         it('should have a <nav> tag within the <template> shadowroot', function () {
-          expect(navigationContentsDom.window.document.querySelectorAll('nav').length).to.equal(1);
+          assert.equal(navigationContentsDom.window.document.querySelectorAll('nav').length, 1);
         });
 
         it('should have three links within the <nav> element', function () {
           const links = navigationContentsDom.window.document.querySelectorAll('nav ul li a');
 
-          expect(links.length).to.equal(3);
+          assert.equal(links.length, 3);
         });
       });
     });
 
     describe(LABEL, function () {
       it('should have two custom elements in the asset graph', function () {
-        expect(Object.keys(assetMetadata).length).to.equal(2);
+        assert.equal(Object.keys(assetMetadata).length, 2);
       });
 
       it('should have the correct attributes for each asset', function () {
         Object.entries(assetMetadata).forEach((asset) => {
           const isEntry = asset[0] === 'wcc-html-header';
 
-          expect(asset[0]).to.not.be.undefined;
-          expect(asset[1].instanceName).to.not.be.undefined;
-          expect(asset[1].moduleURL).to.not.be.undefined;
-          expect(asset[1].isEntry).to.equal(isEntry);
+          assert.notEqual(asset[0], undefined);
+          assert.notEqual(asset[1].instanceName, undefined);
+          assert.notEqual(asset[1].moduleURL, undefined);
+          assert.equal(asset[1].isEntry, isEntry);
         });
       });
     });

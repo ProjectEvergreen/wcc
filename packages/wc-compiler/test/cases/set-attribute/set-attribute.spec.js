@@ -10,7 +10,8 @@
  *   index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -25,9 +26,10 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a heading tag with the "foo" attribute equal to "bar"', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelector('set-attribute-element h2').getAttribute('foo'),
-      ).to.equal('bar');
+        'bar',
+      );
     });
   });
 });

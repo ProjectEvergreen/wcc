@@ -10,7 +10,8 @@
  *   index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
@@ -24,7 +25,8 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a heading tag with text renderedContent equal to "document.createDocumentFragment()"', function () {
-      expect(renderedContent).to.equal(
+      assert.equal(
+        renderedContent,
         '<full-document-component><!DOCTYPE html><html><head><title>App Layout</title></head><body><h1>App Layout</h1></body></html></full-document-component>'.replace(
           /\s+/g,
           '',

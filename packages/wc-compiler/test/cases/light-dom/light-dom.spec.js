@@ -13,7 +13,8 @@
  *   pages/
  *     index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -29,12 +30,12 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should not have any <template> tags within the document', function () {
-      expect(dom.window.document.querySelectorAll('template').length).to.equal(0);
+      assert.equal(dom.window.document.querySelectorAll('template').length, 0);
     });
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        expect(dom.window.document.querySelector('h1').textContent).to.equal('Home Page');
+        assert.equal(dom.window.document.querySelector('h1').textContent, 'Home Page');
       });
     });
 
@@ -46,13 +47,13 @@ describe('Run WCC For ', function () {
       });
 
       it('should have a <header> tag within the document', function () {
-        expect(dom.window.document.querySelectorAll('header').length).to.equal(1);
+        assert.equal(dom.window.document.querySelectorAll('header').length, 1);
       });
 
       it('should have expected content within the <header> tag', function () {
         const content = headerContentsDom.window.document.querySelector('a h4').textContent;
 
-        expect(content).to.contain('My Personal Blog');
+        assert.ok(content.includes('My Personal Blog'));
       });
 
       describe('nested navigation element', function () {
@@ -65,13 +66,13 @@ describe('Run WCC For ', function () {
         });
 
         it('should have a <nav> tag within the <template> shadowroot', function () {
-          expect(navigationContentsDom.window.document.querySelectorAll('nav').length).to.equal(1);
+          assert.equal(navigationContentsDom.window.document.querySelectorAll('nav').length, 1);
         });
 
         it('should have three links within the <nav> element', function () {
           const links = navigationContentsDom.window.document.querySelectorAll('nav ul li a');
 
-          expect(links.length).to.equal(3);
+          assert.equal(links.length, 3);
         });
       });
     });

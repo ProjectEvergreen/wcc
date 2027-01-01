@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import fs from 'node:fs';
 import { renderFromHTML, renderToString } from 'wc-compiler';
 
@@ -8,7 +9,7 @@ function normalize(source) {
 
 function expectOutput(source, fixture) {
   const expected = fs.readFileSync(new URL(`./fixtures/${fixture}.txt`, import.meta.url), 'utf-8');
-  expect(normalize(source)).to.contain(normalize(expected));
+  assert.ok(normalize(source).includes(normalize(expected)));
 }
 
 describe('JSX loops compiler output', () => {
@@ -36,7 +37,7 @@ describe('JSX loops compiler output', () => {
     const source = sources.get('posts.jsx');
     expectOutput(source, 'posts/render');
     expectOutput(source, 'posts/child-normalizer');
-    expect(source.match(/static \$\$wccChild\(value\)/g)).to.have.length(1);
+    assert.equal(source.match(/static \$\$wccChild\(value\)/g)?.length, 1);
   });
 
   it('emits saved maps, chains, nested maps, flatMap, forEach, helper returns and escaped attributes', () => {
@@ -44,18 +45,18 @@ describe('JSX loops compiler output', () => {
     expectOutput(source, 'lists/render');
     expectOutput(source, 'lists/helper');
     expectOutput(source, 'lists/module-helpers');
-    expect(source).to.contain("const $$wccMarkup = 'authored name';");
-    expect(source.match(/static \$\$wcc_Child\(value\)/g)).to.have.length(1);
-    expect(source.match(/function \$\$wcc_Child\(value\)/g)).to.have.length(1);
-    expect(source.match(/static \$\$escapeHtml =/g)).to.have.length(1);
-    expect(source.match(/const \$\$wcc_EscapeHtml =/g)).to.have.length(1);
+    assert.ok(source.includes("const $$wccMarkup = 'authored name';"));
+    assert.equal(source.match(/static \$\$wcc_Child\(value\)/g)?.length, 1);
+    assert.equal(source.match(/function \$\$wcc_Child\(value\)/g)?.length, 1);
+    assert.equal(source.match(/static \$\$escapeHtml =/g)?.length, 1);
+    assert.equal(source.match(/const \$\$wcc_EscapeHtml =/g)?.length, 1);
   });
 
   it('qualifies child normalizer calls with their owning component class', () => {
     const source = sources.get('multiple-components.jsx');
     expectOutput(source, 'multiple/first');
     expectOutput(source, 'multiple/second');
-    expect(source.match(/static \$\$wccChild\(value\)/g)).to.have.length(2);
+    assert.equal(source.match(/static \$\$wccChild\(value\)/g)?.length, 2);
   });
 
   it('wraps the default JSX component even when another registration follows it', async () => {
@@ -63,20 +64,20 @@ describe('JSX loops compiler output', () => {
       new URL('./src/multiple-components.jsx', import.meta.url),
     );
 
-    expect(normalize(html)).to.equal('<wcc-loop-first><ul><li>first</li></ul></wcc-loop-first>');
-    expect(metadata['wcc-loop-first'].isEntry).to.equal(true);
-    expect(metadata['wcc-loop-second'].isEntry).to.equal(false);
+    assert.equal(normalize(html), '<wcc-loop-first><ul><li>first</li></ul></wcc-loop-first>');
+    assert.equal(metadata['wcc-loop-first'].isEntry, true);
+    assert.equal(metadata['wcc-loop-second'].isEntry, false);
   });
 
   it('emits class-scoped callbacks inside direct mapped handlers', () => {
     const source = sources.get('lists.jsx');
-    expect(source).to.contain("$evRegister([['click', () => this.action()]])");
-    expect(source).to.contain("$evRegister([['click', event => this.action(event)]])");
+    assert.ok(source.includes("$evRegister([['click', () => this.action()]])"));
+    assert.ok(source.includes("$evRegister([['click', event => this.action(event)]])"));
   });
 
   it('emits Shadow DOM rendering and per-item mapped listeners', () => {
     expectOutput(sources.get('shadow-dom.jsx'), 'shadow-dom/render');
-    expect(sources.get('shadow-dom.jsx')).not.to.contain('$$root(');
+    assert.ok(!sources.get('shadow-dom.jsx').includes('$$root('));
   });
 
   it('emits TSX reply maps alongside visibility effects, cleanup and grouped static methods', () => {
@@ -86,15 +87,15 @@ describe('JSX loops compiler output', () => {
     expectOutput(source, 'comments/disconnected-callback');
 
     const actual = normalize(source);
-    expect(actual).to.contain('exportdefaultclassCommentsextendsHTMLElement{$el0;$el1;static');
+    assert.ok(actual.includes('exportdefaultclassCommentsextendsHTMLElement{$el0;$el1;static'));
 
     const parseIndex = actual.indexOf('staticparseAttribute');
     const childIndex = actual.indexOf('static$$wccChild');
     const callbackIndex = actual.indexOf('attributeChangedCallback(');
-    expect(parseIndex).to.be.greaterThan(-1);
-    expect(childIndex).to.be.greaterThan(parseIndex);
-    expect(callbackIndex).to.be.greaterThan(childIndex);
-    expect(actual).to.match(/staticparseAttribute=[^;]*;static\$\$wccChild\(value\)/);
+    assert.ok(parseIndex > -1);
+    assert.ok(childIndex > parseIndex);
+    assert.ok(callbackIndex > childIndex);
+    assert.match(actual, /staticparseAttribute=[^;]*;static\$\$wccChild\(value\)/);
   });
 
   describe('Mixed arrays', () => {
@@ -119,7 +120,7 @@ describe('JSX loops compiler output', () => {
       const source = sources.get('imported.jsx');
       expectOutput(source, 'imported/render');
       expectOutput(source, 'imported/child-serializer');
-      expect(source).to.contain("import {createChildren} from './values.jsx';");
+      assert.ok(source.includes("import {createChildren} from './values.jsx';"));
     });
   });
 });

@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderFromHTML } from 'wc-compiler';
 
@@ -21,7 +22,7 @@ describe('JSX line breaks', () => {
     it(`renders exactly ${count} authored breaks for ${id} JSX, preserving surrounding text`, () => {
       const paragraph = document.querySelector(`#${id}`);
 
-      expect(paragraph.innerHTML).to.equal(`One${'<br>'.repeat(count)}Two`);
+      assert.equal(paragraph.innerHTML, `One${'<br>'.repeat(count)}Two`);
     });
   }
 });
