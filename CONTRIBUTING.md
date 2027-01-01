@@ -42,6 +42,7 @@ The local development workflows for WCC are:
 
 - `pnpm run build` - Build the library into `packages/wc-compiler/dist/`
 - `pnpm run build:watch` - Rebuild the library as source files change
+- `pnpm run benchmark` - Build WCC and measure its JavaScript and HTML output
 - `pnpm test` - Run the standard JavaScript integration tests
 - `pnpm run test:jsx` - Run the full integration suite, including JSX and TSX, with coverage
 - `pnpm run test:tdd` - Run the standard tests in watch mode
@@ -54,6 +55,38 @@ The local development workflows for WCC are:
 > _While developing, keep `pnpm run build:watch` running alongside test watchers to keep the compiled output current._
 
 For VS Code users, install the [Oxc extension](https://marketplace.visualstudio.com/items?itemName=oxc.oxc-vscode) for lint diagnostics and select it as the default formatter. Lint rules and formatting options live in _.oxlintrc.json_ and _.oxfmtrc.json_, respectively.
+
+## Compiler Stats
+
+Compiler Stats tracks how changes to WCC affect the size of the JavaScript and HTML it generates for JS, TS, JSX, and TSX components. For each fixture, the report shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes.
+
+Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
+
+### Reading the PR report
+
+**Compiler Stats** compares the target commit with the proposed merge and saves the files as workflow artifacts. **Compiler Stats Comment** updates one comment with the byte and percentage changes.
+
+Both compilers render the same fixtures from the PR, including new ones. Adding a fixture can increase both totals without changing the difference between them.
+
+If the baseline compiler can't render a fixture, the report shows `N/A` alongside its current sizes and excludes it from both totals and the change count. Check the workflow log for the render error. A failed compiler build or a fixture that fails on the current compiler still fails the run.
+
+Each metric and its total use the same indicators. ⚪ means unchanged, 🟢 marks a decrease, 🟡 marks an increase of 1–99 B, and 🔴 marks an increase of 100 B or more. Size increases are informational. For example, a new reactive binding may need extra JavaScript to update the DOM.
+
+### Running benchmarks locally
+
+Run `pnpm run benchmark` from the workspace root or `packages/wc-compiler/` to measure the current build. Add `--base=master` to compare against a local branch, tag, or commit, or use `--base=HEAD` to measure uncommitted changes. The command builds the baseline in a temporary directory using its own lockfile.
+
+Each run replaces `packages/wc-compiler/benchmarks/results/` with a Markdown report, JSON measurements, and the generated files. After a comparison, run `git diff --no-index base current` from that directory to inspect the output.
+
+For signal optimizations, compare the small JSX and TSX counters with the `signals-*` fixtures. These exercise repeated bindings across fragment roots, private signals in Shadow DOM, and attribute updates between components. The benchmark measures generated code and initial HTML. It doesn't time browser updates.
+
+### Adding a new compiler feature
+
+When adding a compiler, JSX, or reactivity feature, add or extend a [benchmark fixture](./packages/wc-compiler/benchmarks/fixtures/) in the same PR. Exercise the feature directly so reviewers can see its effect on generated JavaScript and HTML. Keep a simpler example alongside it when that helps isolate the cost of the feature.
+
+To add a benchmark, put a deterministic component at the top level of the fixtures directory. Use a lowercase kebab-case filename with a `.js`, `.ts`, `.jsx`, or `.tsx` extension. Put imported components in `fixtures/shared/` so they count toward their parent fixture without adding a separate row. Each fixture runs in its own Node process, so equivalent examples can reuse element names.
+
+Explain expected size increases in the PR and check whether fixtures that don't use the feature also grew.
 
 ## JSX Attribute Definitions
 

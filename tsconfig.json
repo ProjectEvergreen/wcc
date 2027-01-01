@@ -2,10 +2,11 @@
   "compilerOptions": {
     "target": "esnext",
     "module": "nodenext",
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "skipLibCheck": true,
     "strict": true,
     "types": ["node"]
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", ".github/scripts/*.ts"]
 }

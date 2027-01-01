@@ -18,5 +18,5 @@
     },
     "lib": ["DOM", "ESNext"]
   },
-  "exclude": ["node_modules", "dist", "package", "coverage"]
+  "exclude": ["node_modules", "dist", "package", "coverage", "benchmarks/results"]
 }
