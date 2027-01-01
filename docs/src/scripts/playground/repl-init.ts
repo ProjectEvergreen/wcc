@@ -68,6 +68,40 @@ const commonSettings = {
 };
 
 function configureMonaco() {
+  // Use static paths so Greenwood can discover and bundle each worker at build time.
+  globalThis.MonacoEnvironment = {
+    getWorkerUrl(_workerId, label) {
+      switch (label) {
+        case 'javascript':
+        case 'typescript':
+          return new URL(
+            '../../../node_modules/monaco-editor/esm/vs/language/typescript/ts.worker.js',
+            import.meta.url,
+          ).href;
+        case 'html':
+          return new URL(
+            '../../../node_modules/monaco-editor/esm/vs/language/html/html.worker.js',
+            import.meta.url,
+          ).href;
+        case 'json':
+          return new URL(
+            '../../../node_modules/monaco-editor/esm/vs/language/json/json.worker.js',
+            import.meta.url,
+          ).href;
+        case 'css':
+          return new URL(
+            '../../../node_modules/monaco-editor/esm/vs/language/css/css.worker.js',
+            import.meta.url,
+          ).href;
+        default:
+          return new URL(
+            '../../../node_modules/monaco-editor/esm/vs/editor/editor.worker.js',
+            import.meta.url,
+          ).href;
+      }
+    },
+  };
+
   const nightOwl = JSON.parse(nightOwlThemeSource) as monaco.editor.IStandaloneThemeData;
 
   // Prism and Monaco maintain separate Night Owl palettes.

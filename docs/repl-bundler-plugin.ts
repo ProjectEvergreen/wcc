@@ -1,6 +1,7 @@
 import { rollup } from 'rollup';
 import { transform } from 'sucrase';
 import { declarations } from './src/scripts/playground/declarations.ts';
+import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
@@ -30,11 +31,9 @@ function polyfillNodeBuiltInsRollupPlugin(): Plugin {
 }
 
 class ReplBundlerResource {
-  extensions: string[];
-
-  constructor() {
-    this.extensions = [];
-  }
+  extensions: string[] = [];
+  private cached?: { code: string; files: string[]; startedAt: number };
+  private pending?: Promise<string>;
 
   async shouldIntercept(url: URL) {
     return (
@@ -50,6 +49,43 @@ class ReplBundlerResource {
       });
     }
 
+    let code: string;
+    if (process.env.__GWD_COMMAND__ === 'develop') {
+      // The dev server gets a new worker request on every edit.
+      // Share the generated repl.ts bundle, but not the running worker or its custom element registry.
+      this.pending ??= this.getDevelopmentBundle(url).finally(() => {
+        this.pending = undefined;
+      });
+      code = await this.pending;
+    } else {
+      code = (await this.bundleWorker(url)).code;
+    }
+
+    return new Response(code, {
+      headers: { 'Content-Type': 'text/javascript' },
+    });
+  }
+
+  private async getDevelopmentBundle(url: URL) {
+    const cached = this.cached;
+
+    if (cached) {
+      // Include the workspace compiler output so build:watch changes take effect.
+      const unchanged = await Promise.all(
+        cached.files.map(async (file) => {
+          const info = await stat(file).catch(() => undefined);
+          return info && Math.max(info.mtimeMs, info.ctimeMs) < cached.startedAt;
+        }),
+      );
+      if (unchanged.every(Boolean)) return cached.code;
+    }
+
+    const startedAt = Date.now();
+    this.cached = { ...(await this.bundleWorker(url)), startedAt };
+    return this.cached.code;
+  }
+
+  private async bundleWorker(url: URL) {
     const bundle = await rollup({
       input: fileURLToPath(url),
       treeshake: true,
@@ -81,11 +117,10 @@ class ReplBundlerResource {
         handler(level, log);
       },
     });
+
     try {
       const { output } = await bundle.generate({ format: 'esm' });
-      return new Response(output[0].code, {
-        headers: { 'Content-Type': 'text/javascript' },
-      });
+      return { code: output[0].code, files: bundle.watchFiles };
     } finally {
       await bundle.close();
     }
