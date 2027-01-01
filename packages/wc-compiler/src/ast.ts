@@ -1,3 +1,5 @@
+// Keep the shared Acorn utilities independent of JSX,
+// so the renderer can analyze JavaScript modules without loading the JSX parser.
 import { Parser } from 'acorn';
 import * as acornWalk from 'acorn-walk';
 import type * as E from 'estree-jsx';
