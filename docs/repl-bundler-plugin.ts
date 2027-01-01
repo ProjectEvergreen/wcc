@@ -1,6 +1,7 @@
 import { rollup } from 'rollup';
 import { transform } from 'sucrase';
 import { declarations } from './src/scripts/playground/declarations.ts';
+import { dependencies } from './src/scripts/playground/dependencies.ts';
 import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
@@ -38,11 +39,18 @@ class ReplBundlerResource {
   async shouldIntercept(url: URL) {
     return (
       url.pathname.endsWith('/scripts/playground/repl.ts') ||
+      url.pathname.endsWith('/scripts/playground/dependencies.ts') ||
       url.pathname.endsWith('/scripts/playground/declarations.ts')
     );
   }
 
   async intercept(url: URL) {
+    if (url.pathname.endsWith('/dependencies.ts')) {
+      return new Response(`export const dependencies = ${JSON.stringify(dependencies)};`, {
+        headers: { 'Content-Type': 'text/javascript' },
+      });
+    }
+
     if (url.pathname.endsWith('/declarations.ts')) {
       return new Response(`export const declarations = ${JSON.stringify(declarations)};`, {
         headers: { 'Content-Type': 'text/javascript' },

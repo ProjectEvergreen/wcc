@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <title>WCC Playground</title>
+    <!-- Allow inline srcdoc previews, but block the frame from navigating to a URL. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'" />
     <link rel="stylesheet" href="/node_modules/monaco-editor/min/vs/editor/editor.main.css" />
     <link rel="stylesheet" href="../../styles/playground.css" />
     <script type="module" src="../../scripts/playground/repl-init.ts"></script>
@@ -10,7 +12,7 @@
     <div class="playground">
       <header class="playground-intro">
         <h1>Playground</h1>
-        <p>Edit a Web Component to see its server-rendered HTML, JavaScript and metadata.</p>
+        <p>Edit a Web Component, inspect the compiler output and preview it in the browser.</p>
         <details id="editor-notes">
           <summary>Editor notes</summary>
           <dl>
@@ -47,6 +49,15 @@
               </dd>
             </div>
             <div>
+              <dt>Preview a component</dt>
+              <dd>
+                Select Preview to run the compiled JavaScript against the server-rendered HTML.
+                Edits restart the preview while it’s open. Switch tabs to stop it. The preview
+                blocks external resources and navigation. A loop in your code can freeze the
+                playground, so review shared code first.
+              </dd>
+            </div>
+            <div>
               <dt>Share a snapshot</dt>
               <dd>
                 Share copies a link containing the filename and source. Anyone with the link can
@@ -72,7 +83,7 @@
                   d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 13h8M8 17h5"
                 />
               </svg>
-              <span id="file-name">input.js</span>
+              <span id="file-name">counter.ts</span>
               <svg class="rename-icon" aria-hidden="true" viewBox="0 0 24 24">
                 <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.8 2.8 0 0 0-4-4L4.5 15Z" />
               </svg>
@@ -163,6 +174,18 @@
               >
                 Metadata
               </button>
+              <button
+                type="button"
+                role="tab"
+                id="preview-tab"
+                value="preview"
+                aria-controls="output-content"
+                aria-selected="false"
+                tabindex="-1"
+                disabled
+              >
+                Preview
+              </button>
             </div>
             <button id="copy-output" type="button" aria-live="polite" disabled>
               <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -170,6 +193,18 @@
                 <path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2" />
               </svg>
               <span>Copy</span>
+            </button>
+            <button
+              id="restart-preview"
+              type="button"
+              aria-label="Restart preview"
+              title="Restart preview"
+              hidden
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M3 4v6h6M3.3 10a9 9 0 1 1 2 8" />
+              </svg>
+              <span>Restart</span>
             </button>
           </div>
           <div id="output-content" role="tabpanel" aria-labelledby="html-tab">

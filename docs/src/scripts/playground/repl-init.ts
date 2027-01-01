@@ -8,6 +8,8 @@ import {
   ShareLimitError,
 } from './share.ts';
 import { declarations } from './declarations.ts';
+import { createPreview } from './preview.ts';
+import { dependencies } from './dependencies.ts';
 import type { Output, PlaygroundFile, Result } from './repl.ts';
 // TODO: https://github.com/brijeshb42/monaco-themes/issues/65
 import nightOwlThemeSource from '../../../node_modules/monaco-themes/themes/Night Owl.json?type=text';
@@ -22,33 +24,28 @@ const rename = document.getElementById('rename-file') as HTMLButtonElement;
 const workerUrl = new URL('./repl.ts', import.meta.url);
 
 const starter = `
-const template = document.createElement('template');
+export default class Counter extends HTMLElement {
+  count: number = 0;
 
-template.innerHTML = \`
-  <style>
-    .footer {
-      color: white;
-      background-color: #192a27;
-    }
-  </style>
-
-  <footer class="footer">
-    <h4>My Blog &copy; \${new Date().getFullYear()}</h4>
-  </footer>
-\`;
-
-class Footer extends HTMLElement {
   connectedCallback() {
-    if (!this.shadowRoot) {
-      this.attachShadow({ mode: 'open' });
-      this.shadowRoot.appendChild(template.content.cloneNode(true));
+    // Reuse the server-rendered shadow root.
+    let root = this.shadowRoot;
+    if (!root) {
+      root = this.attachShadow({ mode: 'open' });
+      root.innerHTML = \`
+        <style>button { font-size: 1.25rem; }</style>
+        <button>Clicks: \${this.count}</button>
+      \`;
     }
+
+    const button = root.querySelector('button');
+    button?.addEventListener('click', () => {
+      button.textContent = \`Clicks: \${++this.count}\`;
+    });
   }
 }
 
-export default Footer;
-
-customElements.define('wcc-footer', Footer);
+customElements.define('wcc-counter', Counter);
 `;
 
 const commonSettings = {
@@ -218,13 +215,20 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     document.querySelectorAll<HTMLButtonElement>('.editor-toolbar [role="tab"]'),
   );
   const copy = document.getElementById('copy-output') as HTMLButtonElement;
+  const preview = document.getElementById('preview-tab') as HTMLButtonElement;
+  const restart = document.getElementById('restart-preview') as HTMLButtonElement;
   const copyLabel = copy.querySelector('span')!;
+  let frame: HTMLIFrameElement | undefined;
   let copyTimer: ReturnType<typeof setTimeout>;
   let active = tabs[0];
   let output: Partial<Output> = {};
 
+  // Firefox can restore button state across reloads, including a new shared link.
+  preview.disabled = true;
+
   function resetCopy() {
     clearTimeout(copyTimer);
+    copy.removeAttribute('data-copy-feedback');
     copyLabel.textContent = 'Copy';
     copy.title = `Copy ${active.textContent.trim()}`;
   }
@@ -245,14 +249,34 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     clearTimeout(copyTimer);
 
     copyLabel.textContent = message;
+    copy.setAttribute('data-copy-feedback', '');
     copyTimer = setTimeout(resetCopy, 2000);
   });
+
+  function stopPreview() {
+    frame?.remove();
+    frame = undefined;
+    restart.disabled = true;
+  }
+
+  function startPreview() {
+    stopPreview();
+    const { html, javascript } = output;
+    if (typeof html !== 'string' || typeof javascript !== 'string') return;
+
+    frame = createPreview({ html, javascript }, dependencies);
+    outputContainer.append(frame);
+    restart.disabled = false;
+  }
+
+  restart.addEventListener('click', startPreview);
 
   function display() {
     const value = output[active.value as keyof Output];
 
     outputEditorContainer.hidden = value === undefined;
-    editor.setValue(value ?? '');
+    // Formatting can change whitespace in the markup used for hydration.
+    editor.setValue(active.value === 'html' && value ? prettify(value) : (value ?? ''));
     copy.disabled = !value;
 
     resetCopy();
@@ -261,12 +285,21 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
   function select(tab: HTMLButtonElement) {
     if (tab === active) return;
 
+    if (active === preview) stopPreview();
     active.tabIndex = -1;
     active.setAttribute('aria-selected', 'false');
     active = tab;
     active.tabIndex = 0;
     active.setAttribute('aria-selected', 'true');
     outputContainer.setAttribute('aria-labelledby', active.id);
+    copy.hidden = active === preview;
+    restart.hidden = active !== preview;
+
+    if (active === preview) {
+      outputEditorContainer.hidden = true;
+      startPreview();
+      return;
+    }
 
     const metadata = active.value === 'metadata';
     monaco.editor.setModelLanguage(editor.getModel()!, metadata ? 'json' : active.value);
@@ -279,35 +312,42 @@ function setupOutput(editor: monaco.editor.IStandaloneCodeEditor) {
     display();
   }
 
-  tabs.forEach((tab, index) => {
+  window.addEventListener('pagehide', () => {
+    if (active === preview) select(tabs[0]);
+  });
+
+  tabs.forEach((tab) => {
     tab.addEventListener('click', () => select(tab));
     tab.addEventListener('keydown', (event) => {
+      const enabled = tabs.filter((button) => !button.disabled);
+      const index = enabled.indexOf(tab);
       let next: HTMLButtonElement;
-      if (event.key === 'ArrowLeft') next = tabs.at(index - 1)!;
-      else if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
-      else if (event.key === 'Home') next = tabs[0];
-      else if (event.key === 'End') next = tabs.at(-1)!;
+      if (event.key === 'ArrowLeft') next = enabled.at(index - 1)!;
+      else if (event.key === 'ArrowRight') next = enabled[(index + 1) % enabled.length];
+      else if (event.key === 'Home') next = enabled[0];
+      else if (event.key === 'End') next = enabled.at(-1)!;
       else return;
 
       event.preventDefault();
-      select(next);
+      // Moving focus past Preview must never execute a component.
+      if (next !== preview) select(next);
       next.focus();
     });
   });
 
   function updateOutput(result?: Result) {
     if (!result) {
-      // Leave the current view in place while typing, but don't copy stale output.
+      // Leave text in place while typing, but stop running the previous component.
+      stopPreview();
       output = {};
       copy.disabled = true;
       resetCopy();
       return;
     }
-    output =
-      'error' in result
-        ? { javascript: result.javascript }
-        : { ...result, html: prettify(result.html) };
-    display();
+    output = 'error' in result ? { javascript: result.javascript } : result;
+    if ('html' in output) preview.disabled = false;
+    if (active === preview) startPreview();
+    else display();
   }
 
   function resetOutput() {
