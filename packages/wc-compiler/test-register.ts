@@ -1,4 +1,5 @@
-import { register } from 'node:module';
+import { registerHooks } from 'node:module';
 import 'wc-compiler/register';
+import { load } from './test-loader.ts';
 
-register('./test-loader.ts', import.meta.url);
+registerHooks({ load });

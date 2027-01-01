@@ -1,50 +1,38 @@
-// https://nodejs.org/api/esm.html#esm_loaders
-import { readFile } from 'node:fs/promises';
-import type { ResolveHook, LoadHook } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { createRequire, type LoadHookSync, type ResolveHookSync } from 'node:module';
 
-const jsxRegex = /\.(jsx)$/;
-const tsxRegex = /\.(tsx)$/;
+const require = createRequire(import.meta.url);
+const jsxRegex = /\.[jt]sx$/;
 
-export function resolve(
-  specifier: Parameters<ResolveHook>[0],
-  context: Parameters<ResolveHook>[1],
-  defaultResolve: Parameters<ResolveHook>[2],
-): ReturnType<ResolveHook> {
-  const { parentURL } = context;
-
-  if (jsxRegex.test(specifier) || tsxRegex.test(specifier)) {
+export const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
+  if (jsxRegex.test(specifier)) {
     return {
-      url: new URL(specifier, parentURL).href,
+      url: new URL(specifier, context.parentURL).href,
       shortCircuit: true,
     };
   }
 
-  // Preserve the original hook forwarding, including its legacy third argument.
-  return (defaultResolve as (...args: unknown[]) => ReturnType<typeof defaultResolve>)(
-    specifier,
-    context,
-    defaultResolve,
-  );
-}
+  return nextResolve(specifier, context);
+};
 
-export async function load(
-  url: Parameters<LoadHook>[0],
-  context: Parameters<LoadHook>[1],
-  defaultLoad: Parameters<LoadHook>[2],
-): Promise<Awaited<ReturnType<LoadHook>>> {
-  if (jsxRegex.test(url) || tsxRegex.test(url)) {
-    const { compileJsx } = await import('./compiler.js');
+export const load: LoadHookSync = (url, context, nextLoad) => {
+  if (jsxRegex.test(url)) {
+    // WCC loads transforms on demand. A static import would load the JSX compiler
+    // whenever an app preloads wc-compiler/register, even for plain JavaScript.
+    // This hook can't await import(), so we use require() only for JSX/TSX.
+    // The compiler and its dependencies must therefore avoid top-level await.
+    // https://nodejs.org/api/modules.html#loading-ecmascript-modules-using-require
+    //
+    // If an app also imports wc-compiler/jsx, require() can race with Node
+    // linking that same module. See https://github.com/nodejs/node/issues/62432
+    const { compileJsx } = require('./compiler.js') as typeof import('./compiler.js');
 
     return {
       format: 'module',
-      source: compileJsx(await readFile(new URL(url), 'utf-8')),
+      source: compileJsx(readFileSync(new URL(url), 'utf-8')),
       shortCircuit: true,
     };
   }
 
-  return (defaultLoad as (...args: unknown[]) => ReturnType<typeof defaultLoad>)(
-    url,
-    context,
-    defaultLoad,
-  );
-}
+  return nextLoad(url, context);
+};

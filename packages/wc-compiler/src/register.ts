@@ -1,3 +1,4 @@
-import { register } from 'node:module';
+import { registerHooks } from 'node:module';
+import { load, resolve } from './jsx/loader.js';
 
-register('./jsx/loader.js', import.meta.url);
+registerHooks({ resolve, load });
