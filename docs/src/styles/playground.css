@@ -53,6 +53,51 @@
   position: relative;
   width: 100%;
   flex: 1 0 clamp(20rem, calc(100dvh - 16rem), 36rem);
+  min-height: 0;
+}
+
+#output-content {
+  display: flex;
+  flex-direction: column;
+}
+
+#output-editor {
+  position: relative;
+  flex: 1;
+}
+
+#compile-error {
+  margin: 1rem;
+  padding: 1rem;
+  max-height: 50%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--panel-bar);
+  border-top: 3px solid #ff8585;
+  border-radius: 0.5rem;
+}
+
+#compile-error h2 {
+  color: #ffb4b4;
+  font: 1.1rem/1.4 var(--font-primary-bold);
+}
+
+#compile-error p {
+  margin-top: 0.6rem;
+  font: 0.9rem/1.6 var(--font-secondary);
+  white-space: pre-wrap;
+}
+
+#error-location {
+  margin-top: 0.75rem;
+  color: #82cfff;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 /* Keep Monaco's automatic layout from expanding its flex container. */

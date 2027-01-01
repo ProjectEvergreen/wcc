@@ -3,6 +3,7 @@ import { compileJsx } from 'wc-compiler/jsx';
 import { Signal } from 'signal-polyfill';
 import { transform } from 'sucrase';
 import { parse } from 'acorn';
+import { getDiagnostic } from './diagnostics.ts';
 
 // Blob modules can import these bindings from this worker's own module URL.
 export { effect } from 'wc-compiler/effect';
@@ -14,7 +15,13 @@ export type PlaygroundFile = {
   source: string;
 };
 export type Output = { html: string; javascript: string; metadata: string };
-export type Result = Output | { error: string; javascript?: string };
+export type Result =
+  | Output
+  | {
+      error: string;
+      position?: { lineNumber: number; column: number };
+      javascript?: string;
+    };
 
 const scope = globalThis as unknown as {
   onmessage: (event: MessageEvent<PlaygroundFile>) => Promise<void>;
@@ -80,10 +87,7 @@ scope.onmessage = async ({ data }) => {
       ),
     });
   } catch (error) {
-    scope.postMessage({
-      error: error instanceof Error ? error.message : String(error),
-      javascript,
-    });
+    scope.postMessage(getDiagnostic(error, data, javascript));
   } finally {
     if (inputURL) URL.revokeObjectURL(inputURL);
   }
