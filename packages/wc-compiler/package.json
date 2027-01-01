@@ -45,7 +45,7 @@
   ],
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.18.0"
   },
   "files": [
     "dist/"
@@ -57,13 +57,13 @@
     "build": "pnpm run jsx-types:generate && tsdown",
     "build:watch": "pnpm run jsx-types:generate && tsdown --watch",
     "benchmark": "pnpm run build && node benchmarks/run.ts",
-    "test": "node run-tests.js",
-    "test:jsx": "c8 node run-tests.js --jsx",
-    "test:tdd": "pnpm run test --watch",
-    "test:tdd:jsx": "pnpm run test:jsx --watch",
+    "test": "node --test \"test/{,cases/,!(cases)/**/,cases/!(jsx*|ts*|custom-extension)/**/}*.spec.js\"",
+    "test:jsx": "c8 node --import ./test-register.ts --test \"test/**/*.spec.js\"",
+    "test:tdd": "node --test --watch \"test/{,cases/,!(cases)/**/,cases/!(jsx*|ts*|custom-extension)/**/}*.spec.js\"",
+    "test:tdd:jsx": "c8 node --import ./test-register.ts --test --watch \"test/**/*.spec.js\"",
     "prepack": "pnpm run build",
-    "jsx-types:generate": "node --experimental-strip-types generate-jsx-attributes.ts",
-    "jsx-types:check": "node --experimental-strip-types generate-jsx-attributes.ts --check",
+    "jsx-types:generate": "node generate-jsx-attributes.ts",
+    "jsx-types:check": "node generate-jsx-attributes.ts --check",
     "check:types": "tsc && tsc --project tsconfig.build.json"
   },
   "dependencies": {

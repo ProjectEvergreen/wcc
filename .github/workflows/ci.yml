@@ -8,14 +8,14 @@ jobs:
 
     strategy:
       matrix:
-        node: [18, 20, 22, 24]
+        node: [22, 24, 26]
 
     steps:
       - uses: actions/checkout@v6
       - name: Use Node.js for the build
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - uses: pnpm/action-setup@v4
       - name: Installing project dependencies
         run: |
@@ -23,10 +23,6 @@ jobs:
       - name: Build
         run: |
           pnpm run build
-      - name: Use Node.js ${{ matrix.node }} for tests
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ matrix.node }}
       - name: Test
         run: |
           pnpm run test
