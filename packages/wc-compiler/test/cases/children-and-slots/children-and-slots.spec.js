@@ -13,7 +13,8 @@
  *     index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -29,11 +30,12 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have one two top level <wcc-paragraph> custom elements with a <template> with an open shadowroot', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('wcc-paragraph template[shadowrootmode="open"]')
           .length,
-      ).to.equal(2);
-      expect(dom.window.document.querySelectorAll('wcc-paragraph template').length).to.equal(2);
+        2,
+      );
+      assert.equal(dom.window.document.querySelectorAll('wcc-paragraph template').length, 2);
     });
 
     describe('<my-paragraph> with default <slot> content', function () {
@@ -48,11 +50,12 @@ describe('Run WCC For ', function () {
       });
 
       it('should have one <my-paragraph> tag for the default content', function () {
-        expect(paragraphContentsDom.window.document.querySelectorAll('p').length).to.equal(1);
+        assert.equal(paragraphContentsDom.window.document.querySelectorAll('p').length, 1);
       });
 
       it('should have one <my-paragraph> tag with the default content', function () {
-        expect(paragraphContentsDom.window.document.querySelector('p').textContent).to.equal(
+        assert.equal(
+          paragraphContentsDom.window.document.querySelector('p').textContent,
           'My default text',
         );
       });
@@ -74,13 +77,14 @@ describe('Run WCC For ', function () {
       });
 
       it('should have one <my-paragraph> tag for the default content', function () {
-        expect(paragraphContentsDom.window.document.querySelectorAll('p').length).to.equal(1);
+        assert.equal(paragraphContentsDom.window.document.querySelectorAll('p').length, 1);
       });
 
       it('should have one <span> tag with the custom content in the light DOM', function () {
-        expect(
+        assert.equal(
           paragraphContentsLightDom.window.document.querySelector('span').textContent,
-        ).to.equal("Let's have some different text!");
+          "Let's have some different text!",
+        );
       });
     });
   });

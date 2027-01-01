@@ -16,7 +16,8 @@
  *   pages/
  *     index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { renderFromHTML, renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
@@ -31,14 +32,14 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have three custom elements in the asset graph', function () {
-      expect(Object.keys(assetMetadata).length).to.equal(3);
+      assert.equal(Object.keys(assetMetadata).length, 3);
     });
 
     it('should have the correct attributes for each asset', function () {
       Object.entries(assetMetadata).forEach((asset) => {
-        expect(asset[0]).to.not.be.undefined;
-        expect(asset[1].instanceName).to.not.be.undefined;
-        expect(asset[1].moduleURL).to.not.be.undefined;
+        assert.notEqual(asset[0], undefined);
+        assert.notEqual(asset[1].instanceName, undefined);
+        assert.notEqual(asset[1].moduleURL, undefined);
       });
     });
 
@@ -47,20 +48,20 @@ describe('Run WCC For ', function () {
         (asset) => asset[1].hydrate === 'lazy',
       );
 
-      expect(hydrateScripts[0][0]).to.equal('wcc-footer');
+      assert.equal(hydrateScripts[0][0], 'wcc-footer');
     });
 
     describe('renderToString entry points for a layout', () => {
       it('should mark the footer module as an entry point', function () {
-        expect(assetMetadata['wcc-footer'].isEntry).to.equal(true);
+        assert.equal(assetMetadata['wcc-footer'].isEntry, true);
       });
 
       it('should mark the header module as an entry point', function () {
-        expect(assetMetadata['wcc-header'].isEntry).to.equal(true);
+        assert.equal(assetMetadata['wcc-header'].isEntry, true);
       });
 
       it('should not mark the nested navigation module as an entry point', function () {
-        expect(assetMetadata['wcc-navigation'].isEntry).to.equal(false);
+        assert.equal(assetMetadata['wcc-navigation'].isEntry, false);
       });
     });
 
@@ -72,22 +73,22 @@ describe('Run WCC For ', function () {
       it('should mark only Header when only its URL is supplied', async function () {
         const { metadata } = await renderFromHTML(html, [headerURL]);
 
-        expect(metadata['wcc-header'].isEntry).to.equal(true);
-        expect(metadata['wcc-navigation'].isEntry).to.equal(false);
+        assert.equal(metadata['wcc-header'].isEntry, true);
+        assert.equal(metadata['wcc-navigation'].isEntry, false);
       });
 
       it('should mark both modules when Navigation is listed after Header', async function () {
         const { metadata } = await renderFromHTML(html, [headerURL, navigationURL]);
 
-        expect(metadata['wcc-header'].isEntry).to.equal(true);
-        expect(metadata['wcc-navigation'].isEntry).to.equal(true);
+        assert.equal(metadata['wcc-header'].isEntry, true);
+        assert.equal(metadata['wcc-navigation'].isEntry, true);
       });
 
       it('should mark both modules when Navigation is listed before Header', async function () {
         const { metadata } = await renderFromHTML(html, [navigationURL, headerURL]);
 
-        expect(metadata['wcc-header'].isEntry).to.equal(true);
-        expect(metadata['wcc-navigation'].isEntry).to.equal(true);
+        assert.equal(metadata['wcc-header'].isEntry, true);
+        assert.equal(metadata['wcc-navigation'].isEntry, true);
       });
     });
 
@@ -97,27 +98,27 @@ describe('Run WCC For ', function () {
       it('renderFromHTML should mark both definitions in the supplied module even if only Search is used', async () => {
         const { html, metadata } = await renderFromHTML('<wcc-search></wcc-search>', [toolbarURL]);
 
-        expect(html).to.equal('<wcc-search><input type="search"></wcc-search>');
-        expect(metadata['wcc-toolbar'].isEntry).to.equal(true);
-        expect(metadata['wcc-search'].isEntry).to.equal(true);
-        expect(metadata['wcc-menu'].isEntry).to.equal(false);
-        expect(metadata['wcc-menu-item'].isEntry).to.equal(false);
+        assert.equal(html, '<wcc-search><input type="search"></wcc-search>');
+        assert.equal(metadata['wcc-toolbar'].isEntry, true);
+        assert.equal(metadata['wcc-search'].isEntry, true);
+        assert.equal(metadata['wcc-menu'].isEntry, false);
+        assert.equal(metadata['wcc-menu-item'].isEntry, false);
       });
 
       it('renderToString should mark only the registered root by default', async () => {
         const { metadata } = await renderToString(toolbarURL);
 
-        expect(metadata['wcc-toolbar'].isEntry).to.equal(true);
-        expect(metadata['wcc-search'].isEntry).to.equal(false);
-        expect(metadata['wcc-menu'].isEntry).to.equal(false);
-        expect(metadata['wcc-menu-item'].isEntry).to.equal(false);
+        assert.equal(metadata['wcc-toolbar'].isEntry, true);
+        assert.equal(metadata['wcc-search'].isEntry, false);
+        assert.equal(metadata['wcc-menu'].isEntry, false);
+        assert.equal(metadata['wcc-menu-item'].isEntry, false);
       });
 
       it('renderToString should return the same metadata with or without the wrapper', async () => {
         const wrapped = await renderToString(toolbarURL);
         const unwrapped = await renderToString(toolbarURL, false);
 
-        expect(unwrapped.metadata).to.deep.equal(wrapped.metadata);
+        assert.deepEqual(unwrapped.metadata, wrapped.metadata);
       });
     });
   });

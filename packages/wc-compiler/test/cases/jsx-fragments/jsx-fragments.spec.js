@@ -6,7 +6,8 @@
  * Fragments preserve their children without adding HTML wrappers, DOM depth,
  * or selector levels to the generated HTML and JavaScript.
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 import fs from 'node:fs/promises';
@@ -34,15 +35,14 @@ describe('JSX and TSX fragments', function () {
       //   <><p>Count: 0</p><></></>
       // </>
       it('should emit root and nested fragment children in order without wrappers', () => {
-        expect(Array.from(component.children, (child) => child.tagName)).to.deep.equal([
-          'DIV',
-          'P',
-          'BUTTON',
-          'P',
-        ]);
-        expect(
+        assert.deepEqual(
+          Array.from(component.children, (child) => child.tagName),
+          ['DIV', 'P', 'BUTTON', 'P'],
+        );
+        assert.deepEqual(
           Array.from(component.firstElementChild.children, (child) => child.tagName),
-        ).to.deep.equal(['BUTTON', 'SPAN', 'SPAN']);
+          ['BUTTON', 'SPAN', 'SPAN'],
+        );
       });
 
       // const value = '<safe> & sound';
@@ -50,9 +50,9 @@ describe('JSX and TSX fragments', function () {
       it('should preserve and escape text expressions in nested fragments', () => {
         const text = component.querySelector('#fragment-text');
 
-        expect(text.textContent.replace(/\s+/g, ' ').trim()).to.equal('Value: <safe> & sound');
-        expect(text.children).to.have.length(0);
-        expect(text.innerHTML).to.contain('&lt;safe&gt; &amp; sound');
+        assert.equal(text.textContent.replace(/\s+/g, ' ').trim(), 'Value: <safe> & sound');
+        assert.equal(text.children.length, 0);
+        assert.ok(text.innerHTML.includes('&lt;safe&gt; &amp; sound'));
       });
 
       // <>
@@ -65,11 +65,9 @@ describe('JSX and TSX fragments', function () {
           'utf8',
         );
 
-        expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
-        expect(source).not.to.contain('$$root(');
-        expect(source.indexOf('this.innerHTML =')).to.be.lessThan(
-          source.indexOf('const $evRoot0 ='),
-        );
+        assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
+        assert.ok(!source.includes('$$root('));
+        assert.ok(source.indexOf('this.innerHTML =') < source.indexOf('const $evRoot0 ='));
       });
 
       // <>
@@ -84,26 +82,40 @@ describe('JSX and TSX fragments', function () {
         for (const id of ['child-reactive', 'root-reactive']) {
           const element = component.querySelector(`#${id}`);
 
-          expect(element.textContent.replace(/\s+/g, ' ').trim()).to.equal('Count: 0');
-          expect(element.getAttribute('data-count')).to.equal('0');
+          assert.equal(element.textContent.replace(/\s+/g, ' ').trim(), 'Count: 0');
+          assert.equal(element.getAttribute('data-count'), '0');
         }
-        expect(source.replace(/\s+/g, '')).to.contain(
-          "this.$el0=this.querySelector(':scope>div:nth-of-type(1)>span:nth-of-type(2)')",
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes(
+              "this.$el0=this.querySelector(':scope>div:nth-of-type(1)>span:nth-of-type(2)')",
+            ),
         );
-        expect(source.replace(/\s+/g, '')).to.contain(
-          "this.$el1=this.querySelector(':scope>p:nth-of-type(2)')",
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes("this.$el1=this.querySelector(':scope>p:nth-of-type(2)')"),
         );
-        expect(source.replace(/\s+/g, '')).to.contain(
-          'this.$el0.textContent=Fragments.$$tmpl0(this.count.get())',
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes('this.$el0.textContent=Fragments.$$tmpl0(this.count.get())'),
         );
-        expect(source.replace(/\s+/g, '')).to.contain(
-          'this.$el1.textContent=Fragments.$$tmpl1(this.count.get())',
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes('this.$el1.textContent=Fragments.$$tmpl1(this.count.get())'),
         );
-        expect(source.replace(/\s+/g, '')).to.contain(
-          "this.$el0.setAttribute('data-count',this.count.get())",
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes("this.$el0.setAttribute('data-count',this.count.get())"),
         );
-        expect(source.replace(/\s+/g, '')).to.contain(
-          "this.$el1.setAttribute('data-count',this.count.get())",
+        assert.ok(
+          source
+            .replace(/\s+/g, '')
+            .includes("this.$el1.setAttribute('data-count',this.count.get())"),
         );
       });
     });
@@ -123,22 +135,19 @@ describe('JSX and TSX fragments', function () {
       'wcc-shadow-fragments template[shadowrootmode="open"]',
     );
 
-    expect(Array.from(template.content.children, (child) => child.tagName)).to.deep.equal([
-      'H1',
-      'BUTTON',
-      'BUTTON',
-    ]);
+    assert.deepEqual(
+      Array.from(template.content.children, (child) => child.tagName),
+      ['H1', 'BUTTON', 'BUTTON'],
+    );
     const source = metadata['wcc-shadow-fragments'].source;
     const expected = await fs.readFile(
       new URL('./fixtures/shadow/render.txt', import.meta.url),
       'utf8',
     );
 
-    expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
-    expect(source.replace(/\s+/g, '')).to.contain('#evInitialized=false;');
-    expect(source.indexOf('this.shadowRoot.innerHTML =')).to.be.lessThan(
-      source.indexOf('const $evRoot0 ='),
-    );
+    assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
+    assert.ok(source.replace(/\s+/g, '').includes('#evInitialized=false;'));
+    assert.ok(source.indexOf('this.shadowRoot.innerHTML =') < source.indexOf('const $evRoot0 ='));
   });
 
   // <>
@@ -158,19 +167,15 @@ describe('JSX and TSX fragments', function () {
       'utf8',
     );
 
-    expect(Array.from(component.children, (child) => child.tagName)).to.deep.equal([
-      'BUTTON',
-      'SPAN',
-      'BUTTON',
-      'SPAN',
-    ]);
-    expect(Array.from(component.children, (child) => child.textContent)).to.deep.equal([
-      'Item 1',
-      '1',
-      'Item 2',
-      '2',
-    ]);
-    expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
+    assert.deepEqual(
+      Array.from(component.children, (child) => child.tagName),
+      ['BUTTON', 'SPAN', 'BUTTON', 'SPAN'],
+    );
+    assert.deepEqual(
+      Array.from(component.children, (child) => child.textContent),
+      ['Item 1', '1', 'Item 2', '2'],
+    );
+    assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
   });
 
   // <>
@@ -200,19 +205,18 @@ describe('JSX and TSX fragments', function () {
       );
       const root = mode === 'shadow' ? component.querySelector('template').content : component;
 
-      expect(Array.from(root.children, (child) => child.tagName)).to.deep.equal([
-        'DIV',
-        'SPAN',
-        'BUTTON',
-      ]);
-      expect(Array.from(root.children[0].children, (child) => child.textContent)).to.deep.equal([
-        'Nested static',
-        'Nested static',
-      ]);
-      expect(root.children[1].textContent).to.equal('0');
-      expect(root.children[2].textContent).to.equal('Root');
-      expect(source.replace(/\s+/g, '')).to.contain(references.replace(/\s+/g, ''));
-      expect(source.replace(/\s+/g, '')).to.contain(listeners.replace(/\s+/g, ''));
+      assert.deepEqual(
+        Array.from(root.children, (child) => child.tagName),
+        ['DIV', 'SPAN', 'BUTTON'],
+      );
+      assert.deepEqual(
+        Array.from(root.children[0].children, (child) => child.textContent),
+        ['Nested static', 'Nested static'],
+      );
+      assert.equal(root.children[1].textContent, '0');
+      assert.equal(root.children[2].textContent, 'Root');
+      assert.ok(source.replace(/\s+/g, '').includes(references.replace(/\s+/g, '')));
+      assert.ok(source.replace(/\s+/g, '').includes(listeners.replace(/\s+/g, '')));
     });
   }
 
@@ -226,9 +230,9 @@ describe('JSX and TSX fragments', function () {
       'utf8',
     );
 
-    expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
-    expect(source.match(/\$\$root_\(selector\)/g)).to.have.length(1);
-    expect(source).to.contain("return 'authored';");
+    assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
+    assert.equal(source.match(/\$\$root_\(selector\)/g)?.length, 1);
+    assert.ok(source.includes("return 'authored';"));
   });
 
   // const value = '<text>';
@@ -243,26 +247,27 @@ describe('JSX and TSX fragments', function () {
       'utf8',
     );
 
-    expect(Array.from(component.children, (child) => child.tagName)).to.deep.equal([
-      'SPAN',
-      'SPAN',
-    ]);
-    expect(Array.from(component.children, (child) => child.textContent)).to.deep.equal([
-      'Saved',
-      '<text>',
-    ]);
-    expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
+    assert.deepEqual(
+      Array.from(component.children, (child) => child.tagName),
+      ['SPAN', 'SPAN'],
+    );
+    assert.deepEqual(
+      Array.from(component.children, (child) => child.textContent),
+      ['Saved', '<text>'],
+    );
+    assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
   });
 
   // return <></>;
   it('should emit empty HTML for an empty root fragment', async () => {
     const { html, metadata } = await renderToString(new URL('./src/empty.tsx', import.meta.url));
 
-    expect(html.replace(/>\s+</g, '><').trim()).to.equal(
+    assert.equal(
+      html.replace(/>\s+</g, '><').trim(),
       '<wcc-empty-fragments></wcc-empty-fragments>',
     );
-    expect(metadata['wcc-empty-fragments'].source.replace(/\s+/g, '')).to.contain(
-      'this.innerHTML=``;',
+    assert.ok(
+      metadata['wcc-empty-fragments'].source.replace(/\s+/g, '').includes('this.innerHTML=``;'),
     );
   });
 });

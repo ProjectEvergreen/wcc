@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { renderToString } from 'wc-compiler';
 
 describe('renderToString wrappingEntryTag', () => {
@@ -8,7 +9,8 @@ describe('renderToString wrappingEntryTag', () => {
   it('should wrap the registered root by default', async () => {
     const { html } = await renderToString(headerURL);
 
-    expect(html.replace(/>\s+</g, '><').trim()).to.equal(
+    assert.equal(
+      html.replace(/>\s+</g, '><').trim(),
       `<wcc-outer-header>${contents}</wcc-outer-header>`,
     );
   });
@@ -16,6 +18,6 @@ describe('renderToString wrappingEntryTag', () => {
   it('should omit only the outer tag when wrapping is disabled', async () => {
     const { html } = await renderToString(headerURL, false);
 
-    expect(html).to.equal(contents);
+    assert.equal(html, contents);
   });
 });

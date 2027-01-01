@@ -10,7 +10,8 @@
  *   my-component.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { renderToString } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
@@ -25,7 +26,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should do something', function () {
-      expect(rawHtml).to.contain('<h1>It worked!</h1>');
+      assert.ok(rawHtml.includes('<h1>It worked!</h1>'));
     });
   });
 });

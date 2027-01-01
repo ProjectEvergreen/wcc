@@ -10,7 +10,8 @@
  *   contentful-error.js
  *   index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { renderToString } from 'wc-compiler';
 
@@ -23,8 +24,8 @@ describe('Run WCC For ', function () {
       const entry = new URL('./src/index.js', import.meta.url);
       const { html, metadata } = await renderToString(entry);
 
-      expect(html).to.contain('Compiled JavaScript parsed successfully');
-      expect(metadata['wcc-compiled-javascript'].source).to.equal(await readFile(entry, 'utf8'));
+      assert.ok(html.includes('Compiled JavaScript parsed successfully'));
+      assert.equal(metadata['wcc-compiled-javascript'].source, await readFile(entry, 'utf8'));
     });
   });
 });

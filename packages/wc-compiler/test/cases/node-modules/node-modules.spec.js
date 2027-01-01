@@ -11,7 +11,8 @@
  *     events-list.js
  *   index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -27,7 +28,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should not fail when a node module is imported in a custom element', function () {
-      expect(dom).to.not.be.undefined;
+      assert.notEqual(dom, undefined);
     });
   });
 });

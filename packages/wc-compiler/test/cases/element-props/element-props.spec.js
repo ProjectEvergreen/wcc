@@ -14,7 +14,8 @@
  *     prop-receiver.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -29,7 +30,7 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have a prop-receiver component with a heading tag with text content equal to "bar"', function () {
-      expect(dom.window.document.querySelector('prop-receiver h2').textContent).to.equal('bar');
+      assert.equal(dom.window.document.querySelector('prop-receiver h2').textContent, 'bar');
     });
   });
 });

@@ -13,7 +13,8 @@
  *     open-shadow-component.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -28,11 +29,12 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have exactly one open shadowrootmode template', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll(
           'open-shadow-component template[shadowrootmode="open"]',
         ).length,
-      ).to.equal(1);
+        1,
+      );
     });
 
     it('should preserve shadow templates when class names are minified', async function () {
@@ -49,8 +51,8 @@ describe('Run WCC For ', function () {
           const template = document.querySelector(
             `${mode}-shadow-component template[shadowrootmode="${mode}"]`,
           );
-          expect(template, `${mode} shadow template`).to.not.equal(null);
-          expect(template.content.querySelector('h2').textContent).to.include('Shadow Root');
+          assert.notEqual(template, null, `${mode} shadow template`);
+          assert.ok(template.content.querySelector('h2').textContent.includes('Shadow Root'));
         }
       } finally {
         Object.defineProperty(constructor, 'name', name);
@@ -58,11 +60,12 @@ describe('Run WCC For ', function () {
     });
 
     it('should have exactly one closed shadowrootmode template', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll(
           'closed-shadow-component template[shadowrootmode="closed"]',
         ).length,
-      ).to.equal(1);
+        1,
+      );
     });
 
     // https://github.com/ProjectEvergreen/wcc/issues/330
@@ -80,8 +83,8 @@ describe('Run WCC For ', function () {
           const template = document.querySelector(
             `${mode}-shadow-component template[shadowrootmode="${mode}"]`,
           );
-          expect(template, `${mode} shadow template`).to.not.equal(null);
-          expect(template.content.querySelector('h2').textContent).to.include('Shadow Root');
+          assert.notEqual(template, null, `${mode} shadow template`);
+          assert.ok(template.content.querySelector('h2').textContent.includes('Shadow Root'));
         }
       } finally {
         Object.defineProperty(constructor, 'name', name);

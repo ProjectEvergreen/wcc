@@ -16,7 +16,8 @@
  *     index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -36,10 +37,11 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have one top level <template> with an open shadowroot', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('template[shadowrootmode="open"]').length,
-      ).to.equal(1);
-      expect(dom.window.document.querySelectorAll('template').length).to.equal(1);
+        1,
+      );
+      assert.equal(dom.window.document.querySelectorAll('template').length, 1);
     });
 
     describe('custom footer element', function () {
@@ -54,21 +56,19 @@ describe('Run WCC For ', function () {
       });
 
       it('should have a <footer> tag within the <template> shadowroot', function () {
-        expect(footerContentsDom.window.document.querySelectorAll('footer').length).to.equal(1);
+        assert.equal(footerContentsDom.window.document.querySelectorAll('footer').length, 1);
       });
 
       it('should have expected content within the <footer> tag', function () {
         const content = footerContentsDom.window.document.querySelector('footer h4 a').textContent;
 
-        expect(content).to.contain('My Blog');
+        assert.ok(content.includes('My Blog'));
       });
     });
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        expect(pageContentsDom.window.document.querySelector('h1').textContent).to.equal(
-          'Home Page',
-        );
+        assert.equal(pageContentsDom.window.document.querySelector('h1').textContent, 'Home Page');
       });
     });
 
@@ -84,13 +84,13 @@ describe('Run WCC For ', function () {
       });
 
       it('should have a <header> tag within the <template> shadowroot', function () {
-        expect(headerContentsDom.window.document.querySelectorAll('header').length).to.equal(1);
+        assert.equal(headerContentsDom.window.document.querySelectorAll('header').length, 1);
       });
 
       it('should have expected content within the <header> tag', function () {
         const content = headerContentsDom.window.document.querySelector('header a h4').textContent;
 
-        expect(content).to.contain('My Personal Blog');
+        assert.ok(content.includes('My Personal Blog'));
       });
 
       describe('nested navigation element', function () {
@@ -105,13 +105,13 @@ describe('Run WCC For ', function () {
         });
 
         it('should have a <nav> tag within the <template> shadowroot', function () {
-          expect(navigationContentsDom.window.document.querySelectorAll('nav').length).to.equal(1);
+          assert.equal(navigationContentsDom.window.document.querySelectorAll('nav').length, 1);
         });
 
         it('should have three links within the <nav> element', function () {
           const links = navigationContentsDom.window.document.querySelectorAll('nav ul li a');
 
-          expect(links.length).to.equal(3);
+          assert.equal(links.length, 3);
         });
       });
     });

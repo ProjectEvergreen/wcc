@@ -12,7 +12,8 @@
  *   index.js
  */
 
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -28,15 +29,16 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have one top level <wcc-counter> custom element with a <template> with an open shadowroot', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('wcc-counter template[shadowrootmode="open"]').length,
-      ).to.equal(1);
-      expect(dom.window.document.querySelectorAll('wcc-counter template').length).to.equal(1);
+        1,
+      );
+      assert.equal(dom.window.document.querySelectorAll('wcc-counter template').length, 1);
     });
 
     describe('static page content', function () {
       it('should have the expected static content for the page', function () {
-        expect(dom.window.document.querySelector('h1').textContent).to.equal('Counter');
+        assert.equal(dom.window.document.querySelector('h1').textContent, 'Counter');
       });
     });
 
@@ -56,14 +58,14 @@ describe('Run WCC For ', function () {
       });
 
       it('should have two <button> tags within the <wcc-counter> shadowroot', function () {
-        expect(counterContentsDom.window.document.querySelectorAll('button').length).to.equal(2);
+        assert.equal(counterContentsDom.window.document.querySelectorAll('button').length, 2);
       });
 
       it('should have a <span> with the value of the attribute as its text content', function () {
         const innerCount =
           counterContentsDom.window.document.querySelector('span#count').textContent;
 
-        expect(count).to.equal(parseInt(innerCount, 10));
+        assert.equal(count, parseInt(innerCount, 10));
       });
     });
   });

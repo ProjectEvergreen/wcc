@@ -1,10 +1,10 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 describe('Published JSX attribute declarations', function () {
   it('should type HTML/SVG attributes without exposing DOM object members', function () {
-    this.timeout(10000);
     const filename = fileURLToPath(
       new URL('./attributes-consumer.tsx', import.meta.url),
     ).replaceAll('\\', '/');
@@ -142,9 +142,9 @@ describe('Published JSX attribute declarations', function () {
     const diagnostics = ts
       .getPreEmitDiagnostics(program)
       .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
-    expect(diagnostics).to.deep.equal([]);
+    assert.deepEqual(diagnostics, []);
     // The public JSX declarations must not depend on our build-time data packages.
-    expect(
+    assert.equal(
       program
         .getSourceFiles()
         .some((file) =>
@@ -152,6 +152,7 @@ describe('Published JSX attribute declarations', function () {
             file.fileName,
           ),
         ),
-    ).to.equal(false);
+      false,
+    );
   });
 });

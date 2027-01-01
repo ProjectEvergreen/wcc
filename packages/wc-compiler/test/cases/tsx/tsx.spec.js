@@ -10,7 +10,8 @@
  *   badge.tsx
  *   counter.tsx
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -30,9 +31,9 @@ describe('Run WCC For ', function () {
     describe('<Counter> component w/ <Badge>', function () {
       describe('Metadata', () => {
         it('should return a JSX definition in metadata', () => {
-          expect(Object.keys(meta).length).to.equal(2);
-          expect(meta['wcc-counter-jsx'].source).to.not.be.undefined;
-          expect(meta['wcc-badge'].source).to.not.be.undefined;
+          assert.equal(Object.keys(meta).length, 2);
+          assert.notEqual(meta['wcc-counter-jsx'].source, undefined);
+          assert.notEqual(meta['wcc-badge'].source, undefined);
         });
       });
 
@@ -40,9 +41,9 @@ describe('Run WCC For ', function () {
         it('should preserve SVG namespaces and attribute casing', () => {
           const svg = dom.window.document.querySelector('wcc-counter-jsx svg');
 
-          expect(svg.namespaceURI).to.equal('http://www.w3.org/2000/svg');
-          expect(svg.getAttribute('viewBox')).to.equal('0 0 448 512');
-          expect(svg.querySelector('path').getAttribute('fill')).to.equal('currentColor');
+          assert.equal(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+          assert.equal(svg.getAttribute('viewBox'), '0 0 448 512');
+          assert.equal(svg.querySelector('path').getAttribute('fill'), 'currentColor');
         });
 
         // <wcc-badge count={completedTodos.length}></wcc-badge>
@@ -50,9 +51,9 @@ describe('Run WCC For ', function () {
           const badge = dom.window.document.querySelectorAll('wcc-badge')[0];
           const span = badge.querySelectorAll('span span')[0];
 
-          expect(badge.getAttribute('count')).to.be.equal('0');
-          expect(span.getAttribute('class')).to.be.equal('unmet');
-          expect(span.textContent.trim()).to.be.equal('0');
+          assert.equal(badge.getAttribute('count'), '0');
+          assert.equal(span.getAttribute('class'), 'unmet');
+          assert.equal(span.textContent.trim(), '0');
         });
 
         //  <img src="badge-icon.png" alt="Badge Icon" width={16} height={16} />
@@ -60,32 +61,38 @@ describe('Run WCC For ', function () {
           const badge = dom.window.document.querySelectorAll('wcc-badge')[0];
           const img = badge.querySelectorAll('span img')[0];
 
-          expect(img.getAttribute('src')).to.be.equal('badge-icon.png');
-          expect(img.getAttribute('alt')).to.be.equal('Badge Icon');
-          expect(img.getAttribute('width')).to.be.equal('16');
-          expect(img.getAttribute('height')).to.be.equal('16');
+          assert.equal(img.getAttribute('src'), 'badge-icon.png');
+          assert.equal(img.getAttribute('alt'), 'Badge Icon');
+          assert.equal(img.getAttribute('width'), '16');
+          assert.equal(img.getAttribute('height'), '16');
         });
       });
 
       describe('Event Handling', () => {
         // <button onclick={this.decrement}> - </button>
         it('should handle a this expression', () => {
-          expect(meta['wcc-counter-jsx'].source).to.contain(
-            "addEventListener('click', event => this.decrement(event))",
+          assert.ok(
+            meta['wcc-counter-jsx'].source.includes(
+              "addEventListener('click', event => this.decrement(event))",
+            ),
           );
         });
 
         // <button onclick={this.count -= 1}> - </button>
         it('should handle an assignment expression with implicit reactivity using this.render', () => {
-          expect(meta['wcc-counter-jsx'].source.replace(/\s+/g, '')).to.contain(
-            "addEventListener('click',()=>{this.count-=1;this.render();})",
+          assert.ok(
+            meta['wcc-counter-jsx'].source
+              .replace(/\s+/g, '')
+              .includes("addEventListener('click',()=>{this.count-=1;this.render();})"),
           );
         });
 
         // <button onclick={(e: Event) => { console.log({ e }); }}> Click Me</button>
         it('should handle an inline event handler with custom event identifier', () => {
-          expect(meta['wcc-counter-jsx'].source.replace(/\s+/g, '')).to.contain(
-            "addEventListener('click',e=>{console.log({e});})",
+          assert.ok(
+            meta['wcc-counter-jsx'].source
+              .replace(/\s+/g, '')
+              .includes("addEventListener('click',e=>{console.log({e});})"),
           );
         });
       });
@@ -95,7 +102,7 @@ describe('Run WCC For ', function () {
         it('should handle an expression', () => {
           const element = dom.window.document.querySelectorAll('span#expression')[0];
 
-          expect(element.textContent.trim()).to.be.equal('0');
+          assert.equal(element.textContent.trim(), '0');
         });
       });
 
@@ -103,8 +110,8 @@ describe('Run WCC For ', function () {
         it('should not infer observability by default', () => {
           const actual = meta['wcc-counter-jsx'].source.replace(/ /g, '').replace(/\n/g, '');
 
-          expect(actual).to.not.contain('staticgetobservedAttributes()');
-          expect(actual).to.not.contain('attributeChangedCallback');
+          assert.ok(!actual.includes('staticgetobservedAttributes()'));
+          assert.ok(!actual.includes('attributeChangedCallback'));
         });
       });
     });

@@ -1,11 +1,10 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 describe('Published TypeScript declarations', function () {
   it('should support public declarations and JSX augmentation for strict consumers', function () {
-    this.timeout(10000);
-
     // Compile a virtual consumer beside the tests so package self-resolution
     // exercises the same exports and declaration files as an installed package.
     // TypeScript uses forward slashes for filenames on Windows too.
@@ -85,6 +84,6 @@ describe('Published TypeScript declarations', function () {
       .getPreEmitDiagnostics(program)
       .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
 
-    expect(diagnostics).to.deep.equal([]);
+    assert.deepEqual(diagnostics, []);
   });
 });

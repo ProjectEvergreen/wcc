@@ -9,7 +9,8 @@
  * src/
  *   heading.tsx
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -35,24 +36,28 @@ describe('Run WCC For ', function () {
 
       describe('Metadata', () => {
         it('should return a JSX definition in metadata', () => {
-          expect(Object.keys(meta).length).to.equal(1);
-          expect(meta['wcc-heading'].source).to.not.be.undefined;
+          assert.equal(Object.keys(meta).length, 1);
+          assert.notEqual(meta['wcc-heading'].source, undefined);
         });
       });
 
       describe('Declarative Shadow DOM (<template> tag)', () => {
         it('should handle a this expression', () => {
-          expect(heading).to.not.be.undefined;
+          assert.notEqual(heading, undefined);
         });
       });
 
       describe('Event Handling', () => {
         it('should handle a this expression', () => {
-          expect(meta['wcc-heading'].source).to.contain(
-            "$evRoot0?.querySelector(':scope > button:nth-of-type(",
+          assert.ok(
+            meta['wcc-heading'].source.includes(
+              "$evRoot0?.querySelector(':scope > button:nth-of-type(",
+            ),
           );
-          expect(meta['wcc-heading'].source).to.contain(
-            "addEventListener('click', event => this.sayHello(event))",
+          assert.ok(
+            meta['wcc-heading'].source.includes(
+              "addEventListener('click', event => this.sayHello(event))",
+            ),
           );
         });
       });
@@ -62,7 +67,7 @@ describe('Run WCC For ', function () {
           const wrapper = new JSDOM(heading.innerHTML);
           const header = wrapper.window.document.querySelector('h1');
 
-          expect(header.textContent).to.be.equal('Hello, World!');
+          assert.equal(header.textContent, 'Hello, World!');
         });
       });
     });

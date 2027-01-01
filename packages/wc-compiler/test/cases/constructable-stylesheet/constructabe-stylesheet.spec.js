@@ -13,7 +13,8 @@
  *   pages/
  *     index.js
  */
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { before, describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import { renderToString } from 'wc-compiler';
 
@@ -29,10 +30,11 @@ describe('Run WCC For ', function () {
 
   describe(LABEL, function () {
     it('should have one top level <wcc-header> element with a <template> with an open shadowroot', function () {
-      expect(
+      assert.equal(
         dom.window.document.querySelectorAll('wcc-header template[shadowrootmode="open"]').length,
-      ).to.equal(1);
-      expect(dom.window.document.querySelectorAll('template').length).to.equal(1);
+        1,
+      );
+      assert.equal(dom.window.document.querySelectorAll('template').length, 1);
     });
   });
 });

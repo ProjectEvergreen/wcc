@@ -1,4 +1,5 @@
-import { expect } from 'chai';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { JSDOM } from 'jsdom';
 import fs from 'fs/promises';
 import { renderFromHTML, renderToString } from 'wc-compiler';
@@ -14,9 +15,9 @@ describe('JSX HTML escaping', () => {
     );
     const source = metadata['wcc-escaping'].source;
 
-    expect(source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
-    expect(source.match(/static \$\$escapeHtml =/g)).to.have.length(1);
-    expect(source).to.contain('return Escaping.$$escapeHtml(`${value}`);');
+    assert.ok(source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
+    assert.equal(source.match(/static \$\$escapeHtml =/g)?.length, 1);
+    assert.ok(source.includes('return Escaping.$$escapeHtml(`${value}`);'));
   });
 
   for (const [attribute, text] of [
@@ -37,13 +38,13 @@ describe('JSX HTML escaping', () => {
       const document = new JSDOM(html).window.document;
       const heading = document.querySelector('h4');
 
-      expect(heading.textContent).to.equal(text);
-      expect(heading.getAttribute('title')).to.equal(text);
-      expect(heading.attributes.length).to.equal(1);
-      expect(heading.childElementCount).to.equal(0);
-      expect(document.querySelector('textarea').textContent).to.equal(text);
-      expect(document.querySelector('#content > p').textContent).to.equal('Original content');
-      expect(document.querySelector('template')).to.equal(null);
+      assert.equal(heading.textContent, text);
+      assert.equal(heading.getAttribute('title'), text);
+      assert.equal(heading.attributes.length, 1);
+      assert.equal(heading.childElementCount, 0);
+      assert.equal(document.querySelector('textarea').textContent, text);
+      assert.equal(document.querySelector('#content > p').textContent, 'Original content');
+      assert.equal(document.querySelector('template'), null);
     });
   }
 
@@ -58,21 +59,21 @@ describe('JSX HTML escaping', () => {
     const document = new JSDOM(html).window.document;
     const member = document.querySelector('#member');
 
-    expect(member.textContent.trim()).to.equal('&lt;template&gt; "quoted" & <strong>text</strong>');
-    expect(member.getAttribute('title')).to.equal(member.textContent.trim());
-    expect(member.childElementCount).to.equal(0);
-    expect(document.querySelector('#literal').textContent.trim()).to.equal(
+    assert.equal(member.textContent.trim(), '&lt;template&gt; "quoted" & <strong>text</strong>');
+    assert.equal(member.getAttribute('title'), member.textContent.trim());
+    assert.equal(member.childElementCount, 0);
+    assert.equal(
+      document.querySelector('#literal').textContent.trim(),
       '<template> &lt;template&gt;',
     );
-    expect(document.querySelector('#literal').getAttribute('title')).to.equal('"Hello" & &lt;');
-    expect(document.querySelector('#literal').attributes.length).to.equal(2);
-    expect(document.querySelector('#expression-literal').getAttribute('title')).to.equal(
+    assert.equal(document.querySelector('#literal').getAttribute('title'), '"Hello" & &lt;');
+    assert.equal(document.querySelector('#literal').attributes.length, 2);
+    assert.equal(
+      document.querySelector('#expression-literal').getAttribute('title'),
       '"Hello" &lt;template&gt;',
     );
-    expect(document.querySelector('#expression-literal').getAttribute('data-number')).to.equal(
-      '16',
-    );
-    expect(document.querySelector('#expression-literal').textContent.trim()).to.equal('42');
+    assert.equal(document.querySelector('#expression-literal').getAttribute('data-number'), '16');
+    assert.equal(document.querySelector('#expression-literal').textContent.trim(), '42');
   });
 
   // const markup = '<strong>Intentional HTML</strong>';
@@ -88,11 +89,12 @@ describe('JSX HTML escaping', () => {
     ]);
     const document = new JSDOM(html).window.document;
 
-    expect(document.querySelector('#markup > strong').textContent).to.equal('Intentional HTML');
-    expect(document.querySelector('#literal-markup > strong').textContent).to.equal('Literal HTML');
-    expect(document.querySelector('[innerhtml]')).to.equal(null);
-    expect(document.querySelector('style').textContent).to.equal('p > span { color: red; }');
-    expect(document.querySelector('script').textContent).to.equal(
+    assert.equal(document.querySelector('#markup > strong').textContent, 'Intentional HTML');
+    assert.equal(document.querySelector('#literal-markup > strong').textContent, 'Literal HTML');
+    assert.equal(document.querySelector('[innerhtml]'), null);
+    assert.equal(document.querySelector('style').textContent, 'p > span { color: red; }');
+    assert.equal(
+      document.querySelector('script').textContent,
       'const comparison = 1 < 2 && 3 > 2;',
     );
   });
@@ -111,25 +113,29 @@ describe('JSX HTML escaping', () => {
     const document = new JSDOM(html).window.document;
     const paragraph = document.querySelector('wcc-reactive-escaping p');
 
-    expect(paragraph.textContent).to.equal('Label & $ value: "<template>" & &lt;');
-    expect(paragraph.getAttribute('title')).to.equal('"<template>" & &lt;');
-    expect(paragraph.childElementCount).to.equal(0);
-    expect(document.querySelector('wcc-reactive-escaping div > strong').textContent).to.equal(
+    assert.equal(paragraph.textContent, 'Label & $ value: "<template>" & &lt;');
+    assert.equal(paragraph.getAttribute('title'), '"<template>" & &lt;');
+    assert.equal(paragraph.childElementCount, 0);
+    assert.equal(
+      document.querySelector('wcc-reactive-escaping div > strong').textContent,
       'Initial HTML',
     );
-    expect(document.querySelector('wcc-reactive-escaping section').getAttribute('title')).to.equal(
+    assert.equal(
+      document.querySelector('wcc-reactive-escaping section').getAttribute('title'),
       '"<template>" & &lt;',
     );
-    expect(document.querySelector('[innerhtml]')).to.equal(null);
+    assert.equal(document.querySelector('[innerhtml]'), null);
 
     const source = metadata['wcc-reactive-escaping'].source;
-    expect(source).to.contain(
-      'this.$el0.textContent = ReactiveEscaping.$$tmpl0(this.label.get());',
+    assert.ok(
+      source.includes('this.$el0.textContent = ReactiveEscaping.$$tmpl0(this.label.get());'),
     );
-    expect(source).to.contain("this.$el0.setAttribute('title', this.label.get());");
-    expect(source).to.contain('this.$el1.innerHTML = this.markup.get();');
-    expect(source).to.contain("this.$el2 = this.querySelector(':scope > section:nth-of-type(1)');");
-    expect(source).to.contain("this.$el2.setAttribute('title', this.label.get());");
+    assert.ok(source.includes("this.$el0.setAttribute('title', this.label.get());"));
+    assert.ok(source.includes('this.$el1.innerHTML = this.markup.get();'));
+    assert.ok(
+      source.includes("this.$el2 = this.querySelector(':scope > section:nth-of-type(1)');"),
+    );
+    assert.ok(source.includes("this.$el2.setAttribute('title', this.label.get());"));
   });
 
   describe('Shared helper render output', () => {
@@ -150,7 +156,7 @@ describe('JSX HTML escaping', () => {
       );
       const actual = metadata['wcc-expression-evaluation'].source.replace(/\s+/g, '');
 
-      expect(actual).to.contain(expected.replace(/\s+/g, ''));
+      assert.ok(actual.includes(expected.replace(/\s+/g, '')));
     });
 
     for (const [label, component, className] of [
@@ -167,8 +173,8 @@ describe('JSX HTML escaping', () => {
         );
 
         const actual = metadata[`wcc-${component}`].source.replace(/\s+/g, '');
-        expect(actual).to.contain(expected.replace(/\s+/g, ''));
-        expect(actual).to.contain(`return${className}.$$escapeHtml_(\`\${value}\`);`);
+        assert.ok(actual.includes(expected.replace(/\s+/g, '')));
+        assert.ok(actual.includes(`return${className}.$$escapeHtml_(\`\${value}\`);`));
       });
     }
 
@@ -184,7 +190,7 @@ describe('JSX HTML escaping', () => {
           );
           const actual = metadata[`wcc-${component}`].source.replace(/\s+/g, '');
 
-          expect(actual).to.contain(expected.replace(/\s+/g, ''));
+          assert.ok(actual.includes(expected.replace(/\s+/g, '')));
         });
       }
     });
@@ -203,7 +209,7 @@ describe('JSX HTML escaping', () => {
           new URL(`./fixtures/${component}/render.txt`, import.meta.url),
           'utf-8',
         );
-        expect(metadata[tag].source.replace(/\s+/g, '')).to.contain(expected.replace(/\s+/g, ''));
+        assert.ok(metadata[tag].source.replace(/\s+/g, '').includes(expected.replace(/\s+/g, '')));
       });
     }
   });
