@@ -72,7 +72,12 @@ Both compilers render the same fixtures from the PR, including new ones. Adding 
 
 If the baseline compiler can't render a fixture, the report shows `N/A` alongside its current sizes and excludes it from both totals and the change count. Check the workflow log for the render error. A failed compiler build or a fixture that fails on the current compiler still fails the run.
 
-Each metric and its total use the same indicators. ⚪ means unchanged, 🟢 marks a decrease, 🟡 marks an increase of 1–99 B, and 🔴 marks an increase of 100 B or more. Size increases are informational. For example, a new reactive binding may need extra JavaScript to update the DOM.
+⚪ means unchanged and 🟢 marks a decrease. Size increases are informational.
+
+- **Compiler bundle** uses the percentage change from each metric's baseline. 🟡 marks an increase under 1% and 🔴 marks an increase of 1% or more.
+- **Generated output** uses the byte change for each fixture and the totals. 🟡 marks an increase of 1–99 B and 🔴 marks an increase of 100 B or more.
+
+Check whether the extra bytes are proportional to the change. New parsing logic can increase the compiler bundle even when generated output shrinks. If **Initial** grows sharply while **Total** barely changes, a previously lazy dependency may now load eagerly.
 
 ### Running benchmarks locally
 
