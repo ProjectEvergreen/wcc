@@ -1,14 +1,18 @@
 import type { Options } from 'sucrase';
 
-// Strip types without downleveling user-authored JavaScript.
-export const typescriptOptions: Options = {
-  transforms: ['typescript'],
+// Preserve user-authored JavaScript in both compilation paths.
+const sharedOptions = {
   disableESTransforms: true,
+};
+
+export const typescriptOptions: Options = {
+  ...sharedOptions,
+  transforms: ['typescript'],
 };
 
 // Leave JSX intact for WCC's parser.
 export const jsxOptions: Options = {
-  ...typescriptOptions,
-  transforms: [...typescriptOptions.transforms, 'jsx'],
+  ...sharedOptions,
+  transforms: ['typescript', 'jsx'],
   jsxRuntime: 'preserve',
 };
