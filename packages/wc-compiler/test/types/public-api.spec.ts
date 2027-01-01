@@ -42,7 +42,9 @@ describe('Published TypeScript declarations', function () {
       const fromHtml: RenderFromHTML = renderFromHTML;
       const result = await render(new URL('file:///component.js'));
       const metadata: Metadata = result.metadata;
-      await fromHtml('<div></div>', []);
+      const hint: string | undefined = metadata['wcc-footer'].hydrate;
+      const htmlResult = await fromHtml('<wcc-footer hydrate="lazy"></wcc-footer>', [new URL('file:///footer.js')]);
+      const htmlHint: string | undefined = htmlResult.metadata['wcc-footer'].hydrate;
       await fromHtml('<div></div>');
       await fromHtml('<div></div>', undefined);
       getParse('<div></div>');

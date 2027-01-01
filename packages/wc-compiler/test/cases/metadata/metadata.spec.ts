@@ -23,9 +23,7 @@ import type { Metadata } from 'wc-compiler';
 
 describe('Run WCC For ', function () {
   const LABEL = 'Metadata graph';
-  // TODO: WCC tracks hydration hints internally but omits them from the public Metadata type.
-  // https://github.com/ProjectEvergreen/wcc/issues/390
-  let assetMetadata: Record<string, Metadata[string] & { hydrate?: string }>;
+  let assetMetadata: Metadata;
 
   before(async function () {
     const { metadata } = await renderToString(new URL('./src/pages/index.js', import.meta.url));
@@ -46,12 +44,18 @@ describe('Run WCC For ', function () {
       });
     });
 
-    it('should return the footer module with a hydrate hint', function () {
-      const hydrateScripts = Object.entries(assetMetadata).filter(
-        (asset) => asset[1].hydrate === 'lazy',
-      );
+    it('should return the footer moduleURL from both renderers', async () => {
+      const footerURL = new URL('./src/components/footer.js', import.meta.url);
+      const { metadata } = await renderFromHTML('<wcc-footer></wcc-footer>', [footerURL]);
 
-      assert.equal(hydrateScripts[0][0], 'wcc-footer');
+      assert.equal(assetMetadata['wcc-footer'].moduleURL.href, footerURL.href);
+      assert.equal(metadata['wcc-footer'].moduleURL.href, footerURL.href);
+    });
+
+    it('should return a hydrate hint only for the footer', function () {
+      assert.equal(assetMetadata['wcc-footer'].hydrate, 'lazy');
+      assert.equal(assetMetadata['wcc-header'].hydrate, undefined);
+      assert.equal(assetMetadata['wcc-navigation'].hydrate, undefined);
     });
 
     describe('renderToString entry points for a layout', () => {

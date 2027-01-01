@@ -192,21 +192,21 @@ console.log({ metadata });
 
 ## Progressive Hydration
 
-To achieve an islands architecture-like implementation, if you add the `hydration="true"` attribute to a custom element, e.g.
+Add a `hydrate` attribute to a custom element to give your application a hint about when to load its JavaScript. WCC recognizes the attribute name, and **you choose the value and what it means**.
 
 <!-- prettier-ignore-start -->
 
 <wcc-ctc-block variant="snippet">
 
   ```html
-  <wcc-footer hydration="true"></wcc-footer>
+  <wcc-footer hydrate="true"></wcc-footer>
   ```
 
 </wcc-ctc-block>
 
 <!-- prettier-ignore-end -->
 
-This will be reflected in the returned `metadata` object from `renderToString`.
+Both `renderToString` and `renderFromHTML` return the attribute value as a string in the component's `metadata` entry. If the attribute is absent, `hydrate` is `undefined`.
 
 ```js
 /*
@@ -221,9 +221,9 @@ This will be reflected in the returned `metadata` object from `renderToString`.
  */
 ```
 
-The benefit is that this hint can be used to defer loading of these scripts by using an [`IntersectionObserver`](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API) (for example), instead of eagerly loading it on page load using a `<script>` tag.
+Even `hydrate="true"` is just a hint. Your application decides when to load the component's JavaScript in the browser.
 
-> _See [this example](/examples/#progressive-hydration) for more information._
+In the [slider example](/examples/#progressive-hydration), the handler checks for `hydrate="lazy"` and generates a script that uses an [`IntersectionObserver`](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API) to load the slider when it comes into view. You could also define `hydrate="interaction"` and have your application load a menu the first time someone clicks its button.
 
 ## Data
 

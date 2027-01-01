@@ -198,7 +198,7 @@ With a custom element definition like so:
 
 ## Progressive Hydration
 
-Using the `metadata` information from a custom element with the `hydrate=true` attribute, you can use use the metadata with an [`IntersectionObserver`](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API) to progressively load a custom element. In this case, _handler.js_ builds `SliderComponent` from HTML and not only uses the `hydrate` attribute and metadata for lazy hydration, but also passes in the animated color via a CSS custom property set at build time! 🤯
+In this example, _handler.js_ renders `SliderComponent` from HTML with `hydrate="lazy"`. It reads that hint from `metadata` and generates a script that uses an [`IntersectionObserver`](https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API) to load the component's JavaScript just in time for it to slide into view. And we even get to pick the animation color at build time with a CSS custom property! 🤯
 
 See it in [action here](https://wc-at-the-edge.thegreenhouse.io/demo3) by scrolling to the bottom of the page and seeing the animation happen! View [the code here in GitHub](https://github.com/thescientist13/web-components-at-the-edge/blob/main/serverless/get-demo3/index.mjs).
 
@@ -263,21 +263,15 @@ See it in [action here](https://wc-at-the-edge.thegreenhouse.io/demo3) by scroll
   import { renderFromHTML } from 'wc-compiler';
 
   export async function handler() {
-    const { html, metadata } = await renderFromHTML(`
-      <wc-slider color="var(--color-accent)">
-      </wc-slider>
-    `);
+    const { html, metadata } = await renderFromHTML(
+      '<wc-slider hydrate="lazy" color="var(--color-accent)"></wc-slider>',
+      [new URL('./slider.js', import.meta.url)],
+    );
     const lazyJs = [];
 
-    for (const asset in metadata) {
-      const a = metadata[asset];
-
-      a.tagName = asset;
-
-      if (a.moduleURL.href.endsWith('.js')) {
-        if (a.hydrate === 'lazy') {
-          lazyJs.push(a);
-        }
+    for (const [tagName, asset] of Object.entries(metadata)) {
+      if (asset.hydrate === 'lazy' && asset.moduleURL.href.endsWith('.js')) {
+        lazyJs.push({ tagName, moduleURL: asset.moduleURL });
       }
     }
 
