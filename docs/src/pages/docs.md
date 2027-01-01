@@ -553,9 +553,7 @@ Private event callbacks in direct `.map()` and `.flatMap()` loops can use each i
 
 ### Prerequisites
 
-To import `.jsx` or `.tsx` files in Node.js, use Node.js 20.10.0 or later and register WCC's loader with `--import`. This also applies when `renderToString()` or `renderFromHTML()` imports those files for you.
-
-If your application or any of its dependencies also imports `.ts` files, use Node.js 22.18.0 or later for built-in [TypeScript support](#typescript).
+To import `.jsx` or `.tsx` files in Node.js, use Node.js 22.18.0 or later and register WCC's loader with `--import`. This also applies when `renderToString()` or `renderFromHTML()` imports those files for you.
 
 <!-- prettier-ignore-start -->
 
