@@ -2,27 +2,53 @@ name: Continuous Integration
 
 on: [pull_request]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.number }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: build (Node ${{ matrix.node }}, ${{ matrix.os }}, ${{ matrix.suite }})
+    # Only skip automated release PRs from this repository.
+    if: >-
+      ${{ !(github.base_ref == 'master' &&
+           github.event.pull_request.head.repo.full_name == github.repository &&
+           github.event.pull_request.user.login == 'github-actions[bot]' &&
+           startsWith(github.head_ref, 'release/v')) }}
+    runs-on: ${{ matrix.os }}
 
     strategy:
+      fail-fast: false
       matrix:
         node: [22, 24, 26]
+        os: [ubuntu-latest, windows-latest]
+        suite: [test, 'test:jsx']
 
     steps:
-      - uses: actions/checkout@v6
-      - name: Use Node.js for the build
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ matrix.node }}
-      - uses: pnpm/action-setup@v4
-      - name: Installing project dependencies
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm ci
+      - run: pnpm run build
+      - run: pnpm run ${{ matrix.suite }}
+
+  # Keep one required check even when the release PR skips the matrix.
+  node-ci:
+    name: Node CI
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build result
         run: |
-          pnpm ci
-      - name: Build
-        run: |
-          pnpm run build
-      - name: Test
-        run: |
-          pnpm run test
+          case "${{ needs.build.result }}" in
+            success|skipped) exit 0 ;;
+            *) exit 1 ;;
+          esac

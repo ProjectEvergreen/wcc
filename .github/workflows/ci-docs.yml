@@ -2,44 +2,58 @@ name: Continuous Integration (Docs)
 
 on: [pull_request]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.number }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    # Only skip automated release PRs from this repository.
+    if: >-
+      ${{ !(github.base_ref == 'master' &&
+           github.event.pull_request.head.repo.full_name == github.repository &&
+           github.event.pull_request.user.login == 'github-actions[bot]' &&
+           startsWith(github.head_ref, 'release/v')) }}
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node: [24]
-
     steps:
-      - uses: actions/checkout@v6
-      - name: Use Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          node-version: ${{ matrix.node }}
-      - uses: pnpm/action-setup@v4
-      - name: Installing project dependencies
-        run: |
-          pnpm ci
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm ci
       - name: Build
         run: |
           # Check before the build regenerates declarations and hides stale committed output
           pnpm run jsx-types:check
           pnpm run build
       - name: Setup Playwright
-        run: |
-          pnpm --filter docs exec playwright install --with-deps
+        run: pnpm --filter docs exec playwright install --with-deps
       - name: Format
-        run: |
-          pnpm run format:check
+        run: pnpm run format:check
       - name: Lint
-        run: |
-          pnpm run lint
+        run: pnpm run lint
       - name: Build the website
-        run: |
-          pnpm run docs:build
+        run: pnpm run docs:build
       - name: Check Types
-        run: |
-          pnpm run check:types
+        run: pnpm run check:types
       - name: Test Docs
+        run: pnpm run test:docs
+
+  docs-ci:
+    name: Docs CI
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check build result
         run: |
-          pnpm run test:docs
+          case "${{ needs.build.result }}" in
+            success|skipped) exit 0 ;;
+            *) exit 1 ;;
+          esac
