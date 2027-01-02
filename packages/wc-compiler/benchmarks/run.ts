@@ -33,7 +33,7 @@ function buildBase(sha: string, cwd: string) {
     env: { ...process.env, HUSKY: '0' },
     shell: process.platform === 'win32',
   } as const;
-  execFileSync('pnpm', ['--filter', 'wc-compiler...', 'install', '--frozen-lockfile'], options);
+  execFileSync('pnpm', ['--filter', 'wc-compiler...', 'ci'], options);
 
   const compiler = join(cwd, 'packages/wc-compiler');
   execFileSync('pnpm', ['run', 'build'], { ...options, cwd: compiler });

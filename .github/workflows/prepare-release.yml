@@ -53,7 +53,7 @@ jobs:
             *) exit 1 ;;
           esac
           pnpm --dir packages/wc-compiler version "$BUMP" "${args[@]}" --no-git-tag-version
-          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm ci --ignore-scripts
           node .github/scripts/release/validate.ts HEAD
 
       - name: Open release PR
