@@ -164,72 +164,42 @@ For unreleased feature documentation related changes, open a companion PR agains
 
 ## Publishing
 
-Run the commands below from the repository root; the root and docs manifests are private. Refresh the lockfile with `pnpm install --lockfile-only` after changing the compiler version. The package README and license live in `packages/wc-compiler/` and are included when packing.
+Only [wc-compiler](./packages/wc-compiler/package.json) is published to npm. The workspace root and docs stay private.
 
-> _If you have local changes that you are aware of, you can add `--no-git-checks` to the pnpm commands below._
+### Preparing a release
 
-### Local Testing
+1. In **Actions → [Prepare Release](./.github/workflows/prepare-release.yml) → Run workflow**, select `master` and choose a bump. Finish one release before starting another.
+1. Open the PR from `github-actions[bot]` on `release/v<version>`. If prompted, select **Approve workflows to run** so GitHub can report required checks. This is separate from reviewing the PR.
+1. Check the target npm dist-tag and review the full diff. Only the version in `packages/wc-compiler/package.json` should change. Automated release PRs skip the compiler and docs builds and compiler stats. Keep all other edits in regular PRs.
+1. Once the checks pass and a maintainer has reviewed the change, **merging into `master` publishes to npm**.
+1. Follow the [Publish](./.github/workflows/publish.yml) run. It checks the merged PR and diff, builds and inspects the tarball, tags the merge commit (e.g. `0.25.0-alpha.0`), and publishes that tarball using npm trusted publishing. Check the verification result and npm provenance.
 
-For local testing and generating an initial tarball.
+| Bump         | Example                             | npm dist-tag |
+| ------------ | ----------------------------------- | ------------ |
+| `preminor`   | `0.24.0` → `0.25.0-alpha.0`         | `alpha`      |
+| `prerelease` | `0.25.0-alpha.0` → `0.25.0-alpha.1` | `alpha`      |
+| `minor`      | `0.25.0-alpha.1` → `0.25.0`         | `latest`     |
+| `patch`      | `0.25.0` → `0.25.1`                 | `latest`     |
+| `major`      | `0.25.1` → `1.0.0`                  | `latest`     |
 
-For example, to prepare the next minor version's first release candidate without creating a Git commit or tag:
+The new version must be higher than the current version and follow the `X.Y.Z` or `X.Y.Z-alpha.N` format. Publishing an alpha leaves `latest` unchanged.
 
-```sh
-$ pnpm --dir packages/wc-compiler version preminor --preid rc --no-git-tag-version
-v0.23.0-rc.0
+### Recovering a release
 
-$ pnpm --filter wc-compiler pack --pack-destination ../..
-```
+If preparation fails, check for an existing release PR or leftover release branch before retrying. If publishing fails, resolve the cause and **re-run the failed jobs on the original Publish run**. The Git tag must still point at the same commit. The workflow reuses the saved tarball and skips uploading an existing version only when the integrity and dist-tag match. Investigate any mismatch on npm before retrying. Never move a release tag to another commit.
 
-> _`pnpm --filter wc-compiler pack` runs the `prepack` build automatically and creates `wc-compiler-<version>.tgz`. You can check that the archive contains the correct files. You can also install the tarball in a separate project with `npm install /absolute/path/wc-compiler-<version>.tgz`._
-
-### Release Candidate
-
-After local testing and wanting to publish to npm. This create an **rc** tag.
-
-For the `0.23.0-rc.0` example above:
-
-```sh
-$ npm publish ./wc-compiler-0.23.0-rc.0.tgz --tag rc
-```
-
-To publish another candidate, increment the existing RC version and pack again:
+npm can take time to make an accepted upload visible. Publish checks every 30 seconds for up to 20 minutes. A persistent tag mismatch fails verification. If availability times out with a warning, check out the release tag and run the following command from the repository root before considering another upload.
 
 ```sh
-$ pnpm --dir packages/wc-compiler version prerelease --preid rc --no-git-tag-version
-v0.23.0-rc.1
-
-$ pnpm --filter wc-compiler pack --pack-destination ../..
+node .github/scripts/release/registry.ts after
 ```
 
----
+### Packing locally
 
-Make sure to bump and tag the version for all RC releases:
+Run this command from the repository root to create a tarball. Packing runs the compiler's `prepack` build and includes the README and license.
 
 ```sh
-$ git commit packages/wc-compiler/package.json pnpm-lock.yaml -m "chore(workspace): bump to next release version 0.23.0-rc.0"
-$ git tag -a 0.23.0-rc.0 -m "chore: tagging 0.23.0-rc.0 release"
-$ git push origin <branch> --tags
+pnpm --filter wc-compiler pack --pack-destination "$PWD"
 ```
 
-### Stable Release
-
-To publish to **latest** on npm.
-
-Using the minor release above, this drops the `-rc.N`:
-
-```sh
-$ pnpm --dir packages/wc-compiler version minor --no-git-tag-version
-v0.23.0
-
-$ pnpm --filter wc-compiler pack --pack-destination ../..
-$ npm publish ./wc-compiler-0.23.0.tgz --tag latest
-```
-
-After publishing a stable release, make sure to bump and tag the version:
-
-```sh
-$ git commit packages/wc-compiler/package.json pnpm-lock.yaml -m "chore(workspace): bump to next release version 0.23.0"
-$ git tag -a 0.23.0 -m "chore(workspace): tagging 0.23.0 release"
-$ git push origin master --tags
-```
+Install the tarball in a separate project with `npm install /absolute/path/wc-compiler-<version>.tgz`.

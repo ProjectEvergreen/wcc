@@ -1,0 +1,82 @@
+name: Prepare Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        required: true
+        options:
+          - preminor
+          - prerelease
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: prepare-release
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Check for an open release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?base=master&state=open" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.head.ref | startswith("release/v"))) | .html_url')
+          if [[ -n "$open" ]]; then
+            echo "Finish the open release first: $open"
+            exit 1
+          fi
+
+      - name: Bump and validate the compiler version
+        id: release
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          case "$BUMP" in
+            preminor|prerelease) args=(--preid alpha) ;;
+            patch|minor|major) args=() ;;
+            *) exit 1 ;;
+          esac
+          pnpm --dir packages/wc-compiler version "$BUMP" "${args[@]}" --no-git-tag-version
+          pnpm install --frozen-lockfile --ignore-scripts
+          node .github/scripts/release/validate.ts HEAD
+
+      - name: Open release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.release.outputs.version }}
+          PREVIOUS: ${{ steps.release.outputs.previous }}
+          DIST_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          branch="release/v$VERSION"
+          title="chore(workspace): release v$VERSION"
+          git switch -c "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/wc-compiler/package.json
+          git commit -m "$title"
+          git push origin "$branch"
+          gh pr create --base master --head "$branch" --title "$title" --body-file - <<EOF
+          Bump \`wc-compiler\` from \`$PREVIOUS\` to \`$VERSION\` with npm dist-tag \`$DIST_TAG\`.
+
+          If prompted, select **Approve workflows to run** so the required checks can report.
+          CI skips builds for automated releases. Review the full diff and confirm that only
+          the version in \`packages/wc-compiler/package.json\` changed.
+
+          **Merging this PR publishes the release to npm.**
+          EOF
