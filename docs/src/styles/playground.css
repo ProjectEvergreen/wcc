@@ -66,6 +66,14 @@
   flex: 1;
 }
 
+#output-content iframe {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: white;
+}
+
 #compile-error {
   margin: 1rem;
   padding: 1rem;
@@ -274,20 +282,23 @@ div[style*='Geist-Mono'] > span {
 
 #reset-file,
 #share-file,
-#copy-output {
+#copy-output,
+#restart-preview {
   flex-shrink: 0;
   padding: 0 10px;
   gap: 7px;
 }
 
 #share-file,
-#copy-output {
+#copy-output,
+#restart-preview {
   border: 1px solid #365268;
 }
 
 #reset-file span,
 #share-file span,
-#copy-output span {
+#copy-output span,
+#restart-preview span {
   font-size: 14px;
 }
 
@@ -406,6 +417,59 @@ div[style*='Geist-Mono'] > span {
   border: 1px solid #c9d3da;
   border-radius: 0.25rem;
   padding: 0.05rem 0.3rem;
+}
+
+/* TODO: Switch the toolbar to container queries once we upgrade Greenwood.
+   The current optimizer drops the closing parenthesis in @container rules.
+   https://github.com/ProjectEvergreen/greenwood/issues/1885 */
+@media (max-width: 1060px) {
+  .editor-toolbar [role='tablist'] {
+    gap: 0;
+  }
+
+  .editor-toolbar [role='tab'] {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  #copy-output,
+  #restart-preview {
+    padding: 0 6px;
+  }
+
+  #restart-preview span,
+  #copy-output:not([data-copy-feedback]) span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  #copy-output[data-copy-feedback] span {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 1;
+    padding: 0.5rem;
+    background: var(--panel-bar);
+    white-space: nowrap;
+  }
+
+  #copy-output {
+    position: relative;
+  }
+}
+
+@media (max-width: 400px) {
+  .editor-toolbar {
+    padding: 0 4px;
+  }
+
+  .editor-toolbar [role='tab'] {
+    padding: 0 2px;
+    font-size: 12px;
+  }
 }
 
 @media (max-width: 768px) {
