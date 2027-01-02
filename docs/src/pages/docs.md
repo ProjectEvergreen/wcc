@@ -13,7 +13,7 @@ Below are the various APIs and capabilities of WCC.
 
 ### renderToString
 
-This function takes a `URL` "entry point" to a JavaScript file that defines a custom element, and returns the static HTML output of its rendered contents.
+This function takes the `URL` of a JavaScript module and returns the static HTML rendered by its default export. Use `export default` to identify the root component, even if the module also registers it with `customElements.define()`.
 
 <!-- prettier-ignore-start -->
 
@@ -103,17 +103,51 @@ You can also manually set the `innerHTML` of a Shadow Root if you don't want to 
 
 <!-- prettier-ignore-end -->
 
-> _**Note**: **WCC** will wrap, or not wrap, your entry point's HTML in a custom element tag if you do or do not, respectively, include a `customElements.define` in your entry point. **WCC** will use the tag name you define as the custom element tag name in the generated HTML._
->
-> You can opt-out of this by passing `false` as the second parameter to `renderToString`.
->
-> ```js
-> const { html } = await renderToString(new URL('...'), false);
-> ```
+#### Wrapping the Root Component
+
+By default, WCC wraps the rendered HTML in the tag registered to the default export. In the examples above, `Home` has no registered tag, so WCC returns its contents without a wrapper.
+
+Suppose _header.js_ exports `Header` as its default and registers both `Header` and `Navigation`. WCC uses `<wcc-header>` as the wrapper regardless of registration order. If the module registers only `Navigation`, WCC renders `Header` without a wrapper.
+
+To omit the outer tag for a registered component, pass `false` as the second argument (`wrappingEntryTag`).
+
+```js
+import { renderToString } from 'wc-compiler';
+
+const headerURL = new URL('./src/components/header.js', import.meta.url);
+const wrapped = await renderToString(headerURL);
+const unwrapped = await renderToString(headerURL, false);
+```
+
+_wrapped.html_
+
+```html
+<wcc-header>
+  <header>
+    <wcc-navigation>
+      <nav>Home</nav>
+    </wcc-navigation>
+  </header>
+</wcc-header>
+```
+
+_unwrapped.html_
+
+```html
+<header>
+  <wcc-navigation>
+    <nav>Home</nav>
+  </wcc-navigation>
+</header>
+```
+
+Only the outer `<wcc-header>` tag changes. Both calls preserve the nested `<wcc-navigation>` element and return the same [metadata](#metadata).
 
 ### renderFromHTML
 
-This function takes a string of HTML and an optional array of any top-level custom elements used in the HTML, and returns the static HTML output of the rendered content. WCC will follow and recursively render any imports from those top-level custom elements, however.
+This function takes an HTML string and an optional array of module URLs for the top-level custom elements in that HTML. **WCC** follows their imports to discover nested components.
+
+For each custom element, **WCC** imports its module and looks up the tag name in the Custom Element Registry. Register the class with `customElements.define()` when the module loads. The class can have a named export, a default export, or no export at all.
 
 <!-- prettier-ignore-start -->
 
@@ -144,13 +178,21 @@ This function takes a string of HTML and an optional array of any top-level cust
 
 <!-- prettier-ignore-end -->
 
-For example, even if `Header` or `Footer` use `import` to pull in additional custom elements, only the `Header` and `Footer custom elements used in the "entry" HTML are needed in the array.
+If `Header` imports `Navigation`, you can omit the navigation module from the array. Supplying the header and navigation URLs in either order makes both components [entry points](#entry-points).
 
 ## Metadata
 
-`renderToString` and `renderFromHTML` return not only HTML, but also metadata about all the custom elements registered as part of rendering the entry file.
+`renderToString()` and `renderFromHTML()` return a `metadata` object alongside the rendered HTML. Each key is the tag name of a custom element definition WCC discovered.
 
-So for the given HTML:
+### Entry Points
+
+Use `isEntry` to identify which modules to load in the browser. WCC sets the flag for each definition based on how you render the HTML.
+
+- **`renderToString()` with a registered root** marks only the tag registered to the default export as `isEntry: true`, even when wrapping is disabled.
+- **`renderToString()` with an unregistered root** treats the root as a layout. The layout has no metadata key of its own. Only definitions in modules it imports directly have `isEntry: true`.
+- **`renderFromHTML()`** marks every definition in the modules you explicitly supply as `isEntry: true`, even if the HTML uses only one of their tags. Definitions discovered only through imports have `isEntry: false`.
+
+Suppose _index.js_ is a [layout component](/examples/#static-sites-ssg) that renders the following HTML without defining a tag of its own.
 
 <!-- prettier-ignore-start -->
 
@@ -168,27 +210,52 @@ So for the given HTML:
 
 <!-- prettier-ignore-end -->
 
-and the following conditions:
-
-1. _index.js_ does not define a tag of its own, e.g. using `customElements.define` (e.g. it is just a ["layout" component](/examples/#static-sites-ssg))
-1. `<wcc-header>` imports `<wcc-navigation>`
-
-The result would be:
+In this example, _index.js_ imports the header and footer directly, so WCC marks both as entry points. The header imports `<wcc-navigation>`, which appears in the metadata as a nested dependency.
 
 ```js
+import { renderToString } from 'wc-compiler';
+
 const { metadata } = await renderToString(new URL('./src/index.js', import.meta.url));
 
-console.log({ metadata });
-/*
- * {
- *   metadata: {
- *     'wcc-footer': { instanceName: 'Footer', moduleURL: [URL], isEntry: true },
- *     'wcc-header': { instanceName: 'Header', moduleURL: [URL],  isEntry: true },
- *     'wcc-navigation': { instanceName: 'Navigation', moduleURL: [URL],  isEntry: false }
- *   }
- * }
- */
+console.log(metadata['wcc-header'].isEntry); // true
+console.log(metadata['wcc-footer'].isEntry); // true
+console.log(metadata['wcc-navigation'].isEntry); // false
+
+const header = metadata['wcc-header'];
+console.log(header.instanceName); // 'Header'
+console.log(header.moduleURL); // URL of the module that defines the header
+console.log(header.source); // JavaScript for the entire module
 ```
+
+### Avoiding Duplicate Script Tags
+
+Several tags can share a single module. For example, if _toolbar.js_ registers both `<wcc-toolbar>` and `<wcc-search>`, supplying its URL to `renderFromHTML()` makes both tags entry points. If you generate script tags from the metadata, use a `Set` of `moduleURL.href` strings to avoid including the same script twice.
+
+```js
+import { renderFromHTML } from 'wc-compiler';
+
+const toolbarURL = new URL('./src/components/toolbar.js', import.meta.url);
+const { metadata } = await renderFromHTML('<wcc-search></wcc-search>', [toolbarURL]);
+
+const entryURLs = new Set();
+for (const { isEntry, moduleURL } of Object.values(metadata)) {
+  if (isEntry) entryURLs.add(moduleURL.href);
+}
+
+console.log(metadata['wcc-toolbar'].isEntry); // true
+console.log(metadata['wcc-search'].isEntry); // true
+console.log(entryURLs.size); // 1
+```
+
+### Module Source
+
+`metadata[tagName].source` contains the JavaScript for the entire module that defines the element.
+
+- **JavaScript** - returns the original source, including JavaScript you've already compiled.
+- **TypeScript** - strips the types and returns JavaScript.
+- **JSX and TSX** - returns the JavaScript generated by the [JSX compiler](#programmatic-compilation).
+
+Formatting and comments in generated code can vary between compiler versions, even when the input stays the same.
 
 ## Progressive Hydration
 
@@ -331,8 +398,8 @@ For example, you could preload a counter component with an initial counter state
 
 ## Conventions
 
-- Make sure to define your custom elements with `customElements.define`
-- Make sure to include an `export default` for your custom element base class
+- Register elements used in HTML with `customElements.define()`
+- Use `export default` for the root component passed to `renderToString()`
 - Avoid [touching the DOM in `constructor` methods](https://twitter.com/techytacos/status/1514029967981494280)
 
 ## TypeScript
@@ -486,25 +553,93 @@ Private event callbacks in direct `.map()` and `.flatMap()` loops can use each i
 
 ### Prerequisites
 
-There are of couple things you will need to do to use WCC with JSX:
+To import `.jsx` or `.tsx` files in Node.js, use Node.js 22.18.0 or later and register WCC's loader with `--import`. This also applies when `renderToString()` or `renderFromHTML()` imports those files for you.
 
-1. NodeJS version needs to be >= `20.10.0`
-1. You will need to use the _.jsx_ extension
-1. Requires the `--import` flag when invoking NodeJS
+<!-- prettier-ignore-start -->
 
-   <!-- prettier-ignore-start -->
+<wcc-ctc-block variant="shell" paste-contents="node --import wc-compiler/register server.js">
 
-   <wcc-ctc-block variant="shell" paste-contents="NODE_OPTIONS='--import wc-compiler/register' node your-script.js">
+  ```shell
+  $ node --import wc-compiler/register server.js
+  ```
 
-   ```shell
-   $ NODE_OPTIONS="--import wc-compiler/register" node your-script.js
-   ```
+</wcc-ctc-block>
 
-   </wcc-ctc-block>
+<!-- prettier-ignore-end -->
 
-   <!-- prettier-ignore-end -->
+You can also set `NODE_OPTIONS="--import wc-compiler/register"`. Skip the loader if your framework or build tool already compiles your JSX and TSX files.
 
-> _See our [example's page](/examples#jsx) for some usages of WCC + JSX._ 👀
+> See the [JSX examples](/examples/#jsx) for components you can render with WCC.
+
+### Programmatic Compilation
+
+Use `wc-compiler/jsx` to compile JSX or TSX source strings without creating a file or registering the Node.js loader. The [Playground](/playground/) uses this API to compile code from the editor.
+
+- `compileJsx(source)` returns JavaScript module code as a string.
+- `compileJsxToAst(source)` returns a JavaScript abstract syntax tree (AST). Use it to inspect or modify the transformed code before generating JavaScript.
+
+Both functions compile the source without executing the component.
+
+<!-- prettier-ignore-start -->
+
+<wcc-ctc-block variant="snippet" heading="compile.js">
+
+  ```js
+  import { compileJsx, compileJsxToAst } from 'wc-compiler/jsx';
+
+  const source = `
+    export default class Greeting extends HTMLElement {
+      connectedCallback() {
+        this.render();
+      }
+
+      render() {
+        const name: string = this.getAttribute('name') ?? 'World';
+        return <p>Hello, {name}!</p>;
+      }
+    }
+
+    customElements.define('wcc-greeting', Greeting);
+  `;
+
+  const javascript = compileJsx(source);
+  console.log(javascript);
+
+  // alternatively, inspect the transformed module as an AST
+  const ast = compileJsxToAst(source);
+  console.log(ast.type); // 'Program'
+  ```
+
+</wcc-ctc-block>
+
+<!-- prettier-ignore-end -->
+
+### Node.js Loader Compatibility
+
+If you use `--import wc-compiler/register` with another loader that needs to transform WCC's output, register that loader **after** WCC using [synchronous Node.js hooks](https://nodejs.org/api/module.html#moduleregisterhooksoptions).
+
+If you use `--import wc-compiler/register` and also call `compileJsx()` or `compileJsxToAst()` in the same application, import `wc-compiler/jsx` statically and load your JSX or TSX components with `await import()` to avoid a [race condition](https://nodejs.org/api/errors.html#err_require_esm_race_condition).
+
+For example, a development server might import a component for server-side rendering and use `compileJsx()` to serve the same component as JavaScript to the browser.
+
+<!-- prettier-ignore-start -->
+
+<wcc-ctc-block variant="snippet" heading="server.js">
+
+  ```js
+  import { readFile } from 'node:fs/promises';
+  import 'wc-compiler/dom-shim';
+  import { compileJsx } from 'wc-compiler/jsx';
+
+  const url = new URL('./src/components/counter.tsx', import.meta.url);
+  const { default: Counter } = await import(url.href);
+
+  const clientJavaScript = compileJsx(await readFile(url, 'utf8'));
+  ```
+
+</wcc-ctc-block>
+
+<!-- prettier-ignore-end -->
 
 ### HTML Interpolation
 
