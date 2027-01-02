@@ -1,0 +1,183 @@
+name: Publish
+
+on:
+  push:
+    branches: [master]
+    paths: [packages/wc-compiler/package.json]
+
+permissions:
+  contents: read
+
+concurrency: npm-publish
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect a version change
+        id: bump
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          file=packages/wc-compiler/package.json
+          previous=$(git show "$BEFORE:$file" | jq -er .version)
+          version=$(jq -er .version "$file")
+          if [[ "$previous" != "$version" ]]; then
+            # Reject unrelated edits before executing any repository scripts.
+            git diff --exit-code "$BEFORE" HEAD -- . ":!$file"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        if: steps.bump.outputs.changed
+        with:
+          node-version-file: .nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.bump.outputs.changed
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        if: steps.bump.outputs.changed
+      - name: Verify merged release PR and compiler version
+        if: steps.bump.outputs.changed
+        id: release
+        env:
+          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version packages/wc-compiler/package.json)
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg branch "release/v$version" '
+              any(.[]; .merged_at and .merge_commit_sha == env.GITHUB_SHA and
+                .user.login == "github-actions[bot]" and .head.ref == $branch and
+                .head.repo.full_name == env.GITHUB_REPOSITORY and .base.ref == "master")'
+          node .github/scripts/release/validate.ts "$BEFORE"
+
+  pack:
+    needs: validate
+    if: needs.validate.outputs.version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      checksum: ${{ steps.pack.outputs.checksum }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+      # Generated declarations can change order on rebuild. Reuse the original bytes.
+      - name: Recover this run's tarball on retry
+        id: retry
+        if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=wc-compiler" --jq '.total_count')
+          if [[ "$count" != 0 ]]; then
+            gh run download "$GITHUB_RUN_ID" --name wc-compiler --dir "$RUNNER_TEMP"
+            echo "recovered=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build release tarball
+        if: ${{ !steps.retry.outputs.recovered }}
+        run: |
+          pnpm --filter wc-compiler pack --pack-destination "$RUNNER_TEMP"
+          git diff --exit-code
+      - name: Inspect release tarball and check npm
+        id: pack
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          tarball="$RUNNER_TEMP/wc-compiler-$VERSION.tgz"
+          tar -xOf "$tarball" package/package.json > "$RUNNER_TEMP/manifest.json"
+          jq -e '.name == "wc-compiler" and .version == env.VERSION and .publishConfig.access == "public"' "$RUNNER_TEMP/manifest.json"
+          tar -tzf "$tarball" > "$RUNNER_TEMP/files"
+          jq -er '.exports[][]' "$RUNNER_TEMP/manifest.json" > "$RUNNER_TEMP/exports"
+          printf '%s\n' README.md LICENSE.md dist/node_modules/@types/{estree,estree-jsx}/index.d.ts >> "$RUNNER_TEMP/exports"
+          while read -r file; do
+            grep -Fx "package/${file#./}" "$RUNNER_TEMP/files"
+          done < "$RUNNER_TEMP/exports"
+          node .github/scripts/release/registry.ts before "$tarball"
+          echo "checksum=$(sha512sum "$tarball" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: ${{ !steps.retry.outputs.recovered }}
+        with:
+          name: wc-compiler
+          path: ${{ runner.temp }}/wc-compiler-${{ needs.validate.outputs.version }}.tgz
+          if-no-files-found: error
+
+  tag:
+    needs: [validate, pack]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+      - name: Tag the merged commit
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          # WCC's annotated Git tags have no v prefix. Never move an existing tag.
+          if git show-ref --verify --quiet "refs/tags/$VERSION"; then
+            test "$(git rev-parse "refs/tags/$VERSION^{commit}")" = "$GITHUB_SHA"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$VERSION" -m "$VERSION" "$GITHUB_SHA"
+            git push origin "refs/tags/$VERSION"
+          fi
+
+  publish:
+    needs: [validate, pack, tag]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
+      DIST_TAG: ${{ needs.validate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: wc-compiler
+          path: ${{ runner.temp }}/release
+      - name: Recheck the tag, tarball and registry on every attempt
+        id: registry
+        env:
+          CHECKSUM: ${{ needs.pack.outputs.checksum }}
+        run: |
+          test "$(git rev-parse "refs/tags/$VERSION^{commit}")" = "$GITHUB_SHA"
+          tarball="$RUNNER_TEMP/release/wc-compiler-$VERSION.tgz"
+          echo "$CHECKSUM  $tarball" | sha512sum -c -
+          node .github/scripts/release/registry.ts before "$tarball"
+          echo "TARBALL=$tarball" >> "$GITHUB_ENV"
+      - name: Publish with npm trusted publishing
+        if: steps.registry.outputs.publish == 'true'
+        run: npm publish "$TARBALL" --ignore-scripts --access public --tag "$DIST_TAG"
+      - name: Verify the published version, integrity and dist-tag
+        run: node .github/scripts/release/registry.ts after "$TARBALL"

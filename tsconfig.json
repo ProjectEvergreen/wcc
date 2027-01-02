@@ -8,5 +8,5 @@
     "strict": true,
     "types": ["node"]
   },
-  "include": ["*.ts", ".github/scripts/*.ts"]
+  "include": ["*.ts", ".github/scripts/**/*.ts"]
 }
