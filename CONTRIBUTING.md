@@ -11,7 +11,7 @@ To develop for the project, you'll want to follow these steps:
 1. Clone the repository
 1. Have the Node.js version in [.nvmrc](./.nvmrc) installed, or use `nvm` (see below)
 1. Install the pinned pnpm version with `npm install --global pnpm@12.23.0`
-1. Run `pnpm ci`
+1. Run `pnpm ci` for a clean install. As in CI, this fails if the lockfile needs updating.
 1. Run `pnpm run build`
 1. Run `pnpm --filter docs exec playwright install`
 
@@ -165,6 +165,8 @@ For unreleased feature documentation related changes, open a companion PR agains
 ## Publishing
 
 Only [wc-compiler](./packages/wc-compiler/package.json) is published to npm. The workspace root and docs stay private.
+
+Prepare Release and Publish use `pnpm ci --ignore-scripts` to skip project and dependency lifecycle scripts during installation. The separate `pnpm pack` step still runs the compiler's `prepack` build.
 
 ### Preparing a release
 

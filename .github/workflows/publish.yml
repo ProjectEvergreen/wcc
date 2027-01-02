@@ -43,7 +43,7 @@ jobs:
           node-version-file: .nvmrc
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.bump.outputs.changed
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm ci --ignore-scripts
         if: steps.bump.outputs.changed
       - name: Verify merged release PR and compiler version
         if: steps.bump.outputs.changed
@@ -89,7 +89,7 @@ jobs:
             echo "recovered=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm ci --ignore-scripts
       - name: Build release tarball
         if: ${{ !steps.retry.outputs.recovered }}
         run: |
@@ -161,7 +161,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm ci --ignore-scripts
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: wc-compiler
