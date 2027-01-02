@@ -1,5 +1,5 @@
-import { expect } from 'chai';
-import { rejects } from 'node:assert/strict';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import { renderFromSource } from 'wc-compiler';
 
 describe('renderFromSource', function () {
@@ -14,17 +14,28 @@ describe('renderFromSource', function () {
 
   it('renders JavaScript by default and keeps the original source in metadata', async function () {
     const result = await renderFromSource(source);
-    expect(result).to.have.all.keys('html', 'metadata');
+    assert.deepEqual(Object.keys(result).sort(), ['html', 'metadata']);
     const { html, metadata } = result;
     const entry = metadata['source-greeting'];
 
-    expect(html.trim().replace(/>\s+</g, '><')).to.equal(
+    assert.equal(
+      html!.trim().replace(/>\s+</g, '><'),
       '<source-greeting><h1>Hello #1 • 100%!</h1></source-greeting>',
     );
-    expect(entry.source).to.equal(source);
-    expect(entry.isEntry).to.equal(true);
-    expect(entry.instanceName).to.equal('Greeting');
-    expect(entry.moduleURL).to.be.an.instanceof(URL);
+    assert.equal(entry.source, source);
+    assert.equal(entry.isEntry, true);
+    assert.equal(entry.instanceName, 'Greeting');
+    assert.ok(entry.moduleURL instanceof URL);
+  });
+
+  it('keeps data URLs ending in a JSX filename out of the file loader', async function () {
+    const { html } = await renderFromSource(`
+      export default class Layout extends HTMLElement {
+        connectedCallback() { this.innerHTML = 'Hello'; }
+      }
+      //# sourceURL=playground.tsx`);
+
+    assert.equal(html, 'Hello');
   });
 
   it('strips TypeScript and passes props to the constructor without wrapping', async function () {
@@ -42,8 +53,8 @@ describe('renderFromSource', function () {
       { extension: 'ts', wrappingEntryTag: false, props: { text: 'Hello' } },
     );
 
-    expect(html).to.equal('Hello');
-    expect(metadata['source-message'].source).not.to.include('text: string');
+    assert.equal(html, 'Hello');
+    assert.ok(!metadata['source-message'].source.includes('text: string'));
   });
 
   it('compiles TSX without a file or a loader', async function () {
@@ -61,12 +72,12 @@ describe('renderFromSource', function () {
       { extension: 'tsx' },
     );
 
-    expect(html).to.contain('<h1>Hello World!</h1>');
-    expect(metadata['source-tsx'].source).not.to.include('name: string');
+    assert.ok(html!.includes('<h1>Hello World!</h1>'));
+    assert.ok(!metadata['source-tsx'].source.includes('name: string'));
   });
 
   it('initializes Signals and resolves the effect import only for execution', async function () {
-    const compiled = [];
+    const compiled: string[] = [];
     const { html, metadata } = await renderFromSource(
       `
         export const inferredObservability = true;
@@ -83,9 +94,9 @@ describe('renderFromSource', function () {
       { extension: 'jsx', onCompile: (code) => compiled.push(code) },
     );
 
-    expect(html).to.contain('>3</span>');
-    expect(metadata['source-counter'].source).to.contain('wc-compiler/effect');
-    expect(compiled).to.deep.equal([metadata['source-counter'].source]);
+    assert.ok(html!.includes('>3</span>'));
+    assert.ok(metadata['source-counter'].source.includes('wc-compiler/effect'));
+    assert.deepEqual(compiled, [metadata['source-counter'].source]);
   });
 
   it('uses the base URL for nested elements and preserves module specifiers in output', async function () {
@@ -99,10 +110,10 @@ describe('renderFromSource', function () {
     `;
     const { html, metadata } = await renderFromSource(module, { baseURL });
 
-    expect(html).to.contain('./badge.js<source-badge><span>New</span></source-badge>');
-    expect(metadata['source-badge'].moduleURL.href).to.equal(new URL('./badge.js', baseURL).href);
-    expect(metadata['source-badge'].isEntry).to.equal(false);
-    expect(metadata['source-product-card'].source).to.equal(module);
+    assert.ok(html!.includes('./badge.js<source-badge><span>New</span></source-badge>'));
+    assert.equal(metadata['source-badge'].moduleURL.href, new URL('./badge.js', baseURL).href);
+    assert.equal(metadata['source-badge'].isEntry, false);
+    assert.equal(metadata['source-product-card'].source, module);
   });
 
   it('resolves worker imports without changing the compiled output', async function () {
@@ -117,8 +128,8 @@ describe('renderFromSource', function () {
       importMap: { 'playground-helper': 'data:text/javascript,export const label = "Hello";' },
     });
 
-    expect(html).to.contain('Hello');
-    expect(metadata['source-mapped'].source).to.equal(module);
+    assert.ok(html!.includes('Hello'));
+    assert.equal(metadata['source-mapped'].source, module);
   });
 
   it('uses exact import mappings to discover and render local components', async function () {
@@ -133,14 +144,14 @@ describe('renderFromSource', function () {
       { baseURL, importMap: { 'ui/badge': './badge.js' } },
     );
 
-    expect(html).to.equal('<source-badge><span>New</span></source-badge>');
-    expect(metadata['source-badge'].moduleURL.href).to.equal(new URL('./badge.js', baseURL).href);
-    expect(metadata['source-badge'].isEntry).to.equal(true);
+    assert.equal(html, '<source-badge><span>New</span></source-badge>');
+    assert.equal(metadata['source-badge'].moduleURL.href, new URL('./badge.js', baseURL).href);
+    assert.equal(metadata['source-badge'].isEntry, true);
   });
 
   it('provides compiled JavaScript even when the module throws', async function () {
-    let javascript;
-    await rejects(
+    let javascript: string | undefined;
+    await assert.rejects(
       renderFromSource('const message: string = "oops"; throw new Error(message);', {
         extension: 'ts',
         onCompile(code) {
@@ -149,24 +160,25 @@ describe('renderFromSource', function () {
       }),
       /oops/,
     );
-    expect(javascript).to.include('throw new Error(message)').and.not.include(': string');
+    assert.ok(javascript!.includes('throw new Error(message)'));
+    assert.ok(!javascript!.includes(': string'));
   });
 
   it('does not call onCompile when transformation fails', async function () {
-    const compiled = [];
-    await rejects(
+    const compiled: string[] = [];
+    await assert.rejects(
       renderFromSource('const value: string = ;', {
         extension: 'ts',
         onCompile: (code) => compiled.push(code),
       }),
       SyntaxError,
     );
-    expect(compiled).to.be.empty;
+    assert.deepEqual(compiled, []);
   });
 
   it('stops before executing the module if onCompile throws', async function () {
     const error = new Error('Compilation callback failed');
-    await rejects(
+    await assert.rejects(
       renderFromSource('throw new Error("Module executed");', {
         onCompile() {
           throw error;
@@ -191,25 +203,25 @@ describe('renderFromSource', function () {
       { baseURL: new URL('./src/entry.js', import.meta.url) },
     );
 
-    expect(html).to.equal('Badge');
-    expect(metadata['source-badge'].isEntry).to.equal(true);
+    assert.equal(html, 'Badge');
+    assert.equal(metadata['source-badge'].isEntry, true);
   });
 
   it('explains how to resolve relative imports without a base URL', async function () {
-    const compiled = [];
+    const compiled: string[] = [];
     const module = "import './badge.js';";
-    await rejects(
+    await assert.rejects(
       renderFromSource(module, { onCompile: (code) => compiled.push(code) }),
       /baseURL.*badge\.js/,
     );
-    expect(compiled).to.deep.equal([module]);
+    assert.deepEqual(compiled, [module]);
   });
 
   it('returns undefined HTML and empty metadata for a module with no component', async function () {
     const { html, metadata } = await renderFromSource('export const n: number = 1;', {
       extension: 'ts',
     });
-    expect(html).to.equal(undefined);
-    expect(metadata).to.deep.equal({});
+    assert.equal(html, undefined);
+    assert.deepEqual(metadata, {});
   });
 });
