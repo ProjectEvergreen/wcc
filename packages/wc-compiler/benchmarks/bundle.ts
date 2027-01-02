@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { build } from 'rolldown';
 
-// Build each consumer separately so Rolldown can tree-shake the other renderer.
-export async function measureBundles(directory: string) {
-  return {
-    renderToString: await measureBundle(directory, './consumers/render-to-string.ts'),
-    renderFromHTML: await measureBundle(directory, './consumers/render-from-html.ts'),
-  };
-}
-
-async function measureBundle(directory: string, input: string) {
+export async function measureBundle(directory: string, input: string) {
   // Each copy of the consumer resolves wc-compiler from its own revision.
   const { output } = await build({
     cwd: directory,

@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { measureBundles } from './bundle.ts';
-import { formatReport, type Sizes } from './report.ts';
+import { measureBundle } from './bundle.ts';
+import { consumers, formatReport, type BundleSizes, type Sizes } from './report.ts';
 
 const {
   values: { base },
@@ -46,7 +47,28 @@ function buildBase(sha: string, cwd: string) {
   return baseline;
 }
 
-function measure(directory: string, revision: 'base' | 'current', name: string): Sizes | null {
+async function loadBaseline(directory: string) {
+  const manifest = pathToFileURL(join(directory, '../package.json'));
+  const { main } = JSON.parse(readFileSync(manifest, 'utf8'));
+  return import(new URL(main, manifest).href);
+}
+
+async function measureBundles(directory: string) {
+  // A new API may not exist in the baseline. Always build every current consumer.
+  const baseline = directory !== current && (await loadBaseline(directory));
+  const sizes: BundleSizes = {};
+  for (const [entry, input] of Object.entries(consumers)) {
+    sizes[entry] = baseline && !(entry in baseline) ? null : await measureBundle(directory, input);
+  }
+  return sizes;
+}
+
+function measure(
+  directory: string,
+  revision: 'base' | 'current',
+  name: string,
+  api: keyof typeof consumers,
+): Sizes | null {
   // Each render needs a clean module cache and custom element registry.
   const result = execFileSync(
     process.execPath,
@@ -55,6 +77,7 @@ function measure(directory: string, revision: 'base' | 'current', name: string):
       join(directory, 'fixtures', name),
       join(output, revision, name),
       revision,
+      api,
     ],
     { cwd: join(directory, '..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] },
   );
@@ -77,10 +100,12 @@ try {
     after: await measureBundles(current),
   };
   const rows = names.map((name) => {
-    const after = measure(current, 'current', name);
+    const api = name.startsWith('source-') ? 'renderFromSource' : 'renderToString';
+    const after = measure(current, 'current', name, api);
     if (!after) throw new Error(`Missing current measurements for ${name}`);
 
-    const before = baseline ? measure(baseline, 'base', name) : undefined;
+    if (!baseline) return { name, after };
+    const before = bundle.before?.[api] === null ? null : measure(baseline, 'base', name, api);
     return { name, before, after };
   });
   const report = { baseSha, pr: Number(process.env.PR_NUMBER) || undefined, bundle, rows };

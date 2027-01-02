@@ -13,13 +13,14 @@ describe('Published TypeScript declarations', function () {
       '/',
     );
     const source = `
-      import { renderToString, renderFromHTML } from 'wc-compiler';
+      import { renderToString, renderFromHTML, renderFromSource } from 'wc-compiler';
       import { getParse } from 'wc-compiler/dom-shim';
       import { compileJsx, compileJsxToAst } from 'wc-compiler/jsx';
       import { effect } from 'wc-compiler/effect';
       import 'wc-compiler/register';
       import 'wc-compiler/jsx-runtime';
       import type { Metadata, renderToString as RenderToString, renderFromHTML as RenderFromHTML } from 'wc-compiler';
+      import type { RenderFromSourceOptions, renderFromSource as RenderFromSource } from 'wc-compiler';
 
       // @ts-expect-error - parser selection is internal to WCC
       import { getParser } from 'wc-compiler/jsx';
@@ -47,6 +48,22 @@ describe('Published TypeScript declarations', function () {
       const htmlHint: string | undefined = htmlResult.metadata['wcc-footer'].hydrate;
       await fromHtml('<div></div>');
       await fromHtml('<div></div>', undefined);
+      const fromSource: RenderFromSource = renderFromSource;
+      let compiledSource: string | undefined;
+      const options: RenderFromSourceOptions = {
+        extension: 'tsx', baseURL: new URL('file:///components/'), wrappingEntryTag: false, props: { name: 'World' },
+        importMap: { 'wc-compiler/effect': 'https://example.com/worker.js' },
+        onCompile(code) { compiledSource = code; },
+      };
+      const rendered = await fromSource('export default class Greeting extends HTMLElement {}', options);
+      const output: string | undefined = rendered.html;
+      const graph: Metadata = rendered.metadata;
+      const compiled: string = rendered.metadata['wcc-greeting'].source;
+      await fromSource('');
+      // @ts-expect-error - only JavaScript, TypeScript, JSX and TSX are supported
+      await fromSource('', { extension: 'html' });
+      // @ts-expect-error - importMap maps specifiers directly to URL strings
+      await fromSource('', { importMap: { imports: {} } });
       getParse('<div></div>');
       const tree = compileJsxToAst('export const count: number = 0;');
       const javascript: string = compileJsx('export const count: number = 0;');

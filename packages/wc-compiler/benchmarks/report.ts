@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 
 const metrics = ['js', 'html', 'gzip'] as const;
-const entries = ['renderToString', 'renderFromHTML'] as const;
+export const consumers = {
+  renderToString: './consumers/render-to-string.ts',
+  renderFromHTML: './consumers/render-from-html.ts',
+  renderFromSource: './consumers/render-from-source.ts',
+};
 const LARGE_BUNDLE_INCREASE_PERCENT = 1;
 const LARGE_OUTPUT_INCREASE_BYTES = 100;
 
 export type Sizes = Record<(typeof metrics)[number], number>;
-type BundleSizes = Record<(typeof entries)[number], { initial: number; total: number }>;
+export type BundleSizes = Record<string, { initial: number; total: number } | null>;
 type Bundle = { before?: BundleSizes; after: BundleSizes };
 // A standalone run omits before. A failed baseline render sets it to null.
 type Row = { name: string; before?: Sizes | null; after: Sizes };
@@ -75,28 +79,28 @@ export function formatReport({ bundle, rows }: { bundle: Bundle; rows: Row[] }) 
     else unchanged.push(row);
   }
 
+  let bundleIncreased = false;
   const sections = [
     '### WCC Compiler Stats',
     '#### Compiler bundle',
     [
       '| Entry | Initial | Total |',
       '| :--- | ---: | ---: |',
-      ...entries.map((entry) => {
-        const initial = cell(after[entry].initial, before?.[entry].initial, 'bundle');
-        const total = cell(after[entry].total, before?.[entry].total, 'bundle');
+      ...Object.entries(after).map(([entry, current]) => {
+        const base = before?.[entry];
+        assert(current, `Missing current bundle measurements for ${entry}`);
+        if (base && (current.initial > base.initial || current.total > base.total)) {
+          bundleIncreased = true;
+        }
+        const initial = cell(current.initial, base === null ? null : base?.initial, 'bundle');
+        const total = cell(current.total, base === null ? null : base?.total, 'bundle');
         return `| \`${entry}\` | ${initial} | ${total} |`;
       }),
     ].join('\n'),
     'Each entry is bundled separately. Initial includes static imports. Total also includes lazy-loaded chunks.',
   ];
 
-  if (
-    before &&
-    entries.some(
-      (entry) =>
-        after[entry].initial > before[entry].initial || after[entry].total > before[entry].total,
-    )
-  ) {
+  if (bundleIncreased) {
     sections.push(
       '> New compiler logic can increase bundle size. Check whether the extra bytes are proportional to the change. ' +
         'If **Initial** grows sharply while **Total** barely changes, check for dependencies that now load eagerly.',
@@ -164,9 +168,28 @@ export function parseComparison(json: string) {
   assert(typeof baseSha === 'string' && /^[a-f0-9]{40}$/.test(baseSha));
   assert(Array.isArray(rows) && rows.length > 0 && rows.length <= 100);
 
-  assert(bundle?.before && bundle.after, 'Missing compiler bundle measurements');
+  for (const sizes of [bundle?.before, bundle?.after]) {
+    assert(
+      sizes && typeof sizes === 'object' && !Array.isArray(sizes),
+      'Missing compiler bundle measurements',
+    );
+  }
+  // Require every consumer on the default branch while allowing PRs to add APIs.
+  for (const entry of Object.keys(consumers)) {
+    assert(Object.hasOwn(bundle.after, entry), `Missing bundle entry for ${entry}`);
+  }
+
+  const entries = Object.keys(bundle.after);
+  assert(entries.length > 0 && entries.length <= 100);
+  assert(Object.keys(bundle.before).length === entries.length);
+
   for (const entry of entries) {
-    for (const size of [bundle.before[entry], bundle.after[entry]]) {
+    assert(/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(entry));
+    assert(Object.hasOwn(bundle.before, entry));
+    const before = bundle.before[entry];
+    const after = bundle.after[entry];
+
+    for (const size of before === null ? [after] : [before, after]) {
       assert(size, `Missing bundle measurements for ${entry}`);
       validateBytes(size.initial);
       validateBytes(size.total);

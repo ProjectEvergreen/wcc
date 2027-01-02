@@ -9,7 +9,7 @@ import type { Plugin } from 'rollup';
 import type { RollupCommonJSOptions } from '@rollup/plugin-commonjs';
 import type { ResourcePlugin } from '@greenwood/cli';
 
-// WCC reads source files through node:fs/promises. The worker fetches Blob URLs.
+// WCC reads file dependencies through node:fs/promises. Workers use fetch instead.
 function polyfillNodeBuiltInsRollupPlugin(): Plugin {
   return {
     name: 'polyfill-node-built-ins',
@@ -119,7 +119,8 @@ class ReplBundlerResource {
     });
 
     try {
-      const { output } = await bundle.generate({ format: 'esm' });
+      // Serve WCC's lazy TypeScript and JSX imports in the same worker resource.
+      const { output } = await bundle.generate({ format: 'esm', inlineDynamicImports: true });
       return { code: output[0].code, files: bundle.watchFiles };
     } finally {
       await bundle.close();

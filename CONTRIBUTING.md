@@ -68,9 +68,9 @@ We write tests in TypeScript and use [Node's test runner](https://nodejs.org/api
 
 Compiler Stats tracks the size of WCC itself and the output it generates for JS, TS, JSX, and TSX components.
 
-**Compiler bundle** measures `renderToString` and `renderFromHTML` independently. Each [consumer](./packages/wc-compiler/benchmarks/consumers/) re-exports one API from `wc-compiler` so Rolldown can remove unused exports. Both revisions use the same version of Rolldown to produce minified ESM for Node 24 with code splitting. **Initial** counts the entry and all statically imported chunks once. **Total** also includes lazy-loaded chunks. The rows share dependencies, so their sizes overlap.
+**Compiler bundle** measures `renderToString`, `renderFromHTML`, and `renderFromSource` independently. Each [consumer](./packages/wc-compiler/benchmarks/consumers/) re-exports one API from `wc-compiler` so Rolldown can remove unused exports. Both revisions use the same version of Rolldown to produce minified ESM for Node 24 with code splitting. **Initial** counts the entry and all statically imported chunks once. **Total** also includes lazy-loaded chunks. The rows share dependencies, so their sizes overlap.
 
-**Generated output** shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes for each fixture. Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by `renderToString`.
+**Generated output** shows raw JavaScript, initial HTML, and gzipped JavaScript in bytes for each fixture. Only registered component modules in WCC's metadata count toward JavaScript size. Each module counts once per fixture and is gzipped separately at level 9. HTML includes the entry element and whitespace returned by the renderer.
 
 ### Reading the PR report
 
@@ -78,7 +78,7 @@ Compiler Stats tracks the size of WCC itself and the output it generates for JS,
 
 Both compilers render the same fixtures from the PR, including new ones. Adding a fixture can increase both totals without changing the difference between them.
 
-If the baseline compiler can't render a fixture, the report shows `N/A` alongside its current sizes and excludes it from both totals and the change count. Check the workflow log for the render error. A failed compiler build or a fixture that fails on the current compiler still fails the run.
+If the baseline compiler can't render a fixture, the report shows `N/A` alongside its current sizes and excludes it from both totals and the change count. Check the workflow log for the render error. If the baseline doesn't export an API, its bundle also shows `N/A`. A failed compiler build or a fixture that fails on the current compiler still fails the run.
 
 ⚪ means unchanged and 🟢 marks a decrease. Size increases are informational.
 
@@ -100,6 +100,8 @@ For signal optimizations, compare the small JSX and TSX counters with the `signa
 When adding a compiler, JSX, or reactivity feature, add or extend a [benchmark fixture](./packages/wc-compiler/benchmarks/fixtures/) in the same PR. Exercise the feature directly so reviewers can see its effect on generated JavaScript and HTML. Keep a simpler example alongside it when that helps isolate the cost of the feature.
 
 To add a benchmark, put a deterministic component at the top level of the fixtures directory. Use a lowercase kebab-case filename with a `.js`, `.ts`, `.jsx`, or `.tsx` extension. Put imported components in `fixtures/shared/` so they count toward their parent fixture without adding a separate row. Each fixture runs in its own Node process, so equivalent examples can reuse element names.
+
+By default, fixtures run through `renderToString`. Prefix a filename with `source-` to pass its contents to `renderFromSource` with the fixture's extension and file URL as `baseURL`.
 
 Give each fixture a unique name before the extension. TypeScript can skip a file when two fixtures differ only by extension.
 

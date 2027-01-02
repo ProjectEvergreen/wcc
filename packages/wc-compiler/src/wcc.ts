@@ -27,6 +27,17 @@ interface HtmlRenderResult extends RenderResult {
   html: string;
 }
 
+export interface RenderFromSourceOptions {
+  extension?: 'js' | 'ts' | 'jsx' | 'tsx';
+  baseURL?: URL;
+  /** Exact specifier-to-URL mappings for imports in the source entry. */
+  importMap?: Record<string, string>;
+  /** Called once with the entry's JavaScript before import resolution and execution. */
+  onCompile?: (javascript: string) => void;
+  wrappingEntryTag?: boolean;
+  props?: unknown;
+}
+
 interface ComponentModule {
   default?: CustomElementConstructor;
   getData?: (props: unknown) => unknown | Promise<unknown>;
@@ -35,6 +46,7 @@ interface ComponentModule {
 // Preserve the existing public function-type names alongside the functions.
 export type renderToString = typeof renderToString;
 export type renderFromHTML = typeof renderFromHTML;
+export type renderFromSource = typeof renderFromSource;
 
 function definitionTagName(
   node: E.CallExpression['arguments'][number] | undefined,
@@ -44,9 +56,10 @@ function definitionTagName(
   return undefined;
 }
 
-async function transformModule(moduleURL: URL, moduleContents: string): Promise<string> {
-  const extension = moduleURL.pathname.split('.').pop();
-
+async function transformModule(
+  extension: string | undefined,
+  moduleContents: string,
+): Promise<string> {
   if (extension === 'jsx' || extension === 'tsx') {
     const { compileJsx } = await import('./jsx/compiler.js');
     // Install Signals in the SSR context before importing the component.
@@ -139,22 +152,65 @@ async function renderComponentRoots<T extends SsrNode>(tree: T, definitions: Met
 
 type ModuleDependency = URL | { tagName: string; instanceName: string };
 
+interface SourceModule {
+  moduleURL: URL;
+  source: string;
+  dependencies: ModuleDependency[];
+}
+
+type ResolvedSpecifier = { start: number; end: number; url: string };
+
 // Discover imports and definitions in source order, including those emitted by the JSX compiler.
-async function analyzeModule(moduleURL: URL) {
-  const moduleContents = await readFile(moduleURL, 'utf-8');
-  const source = await transformModule(moduleURL, moduleContents);
+function analyzeModule(
+  source: string,
+  baseURL?: URL,
+  specifiers?: ResolvedSpecifier[],
+  importMap?: RenderFromSourceOptions['importMap'],
+) {
   const dependencies: ModuleDependency[] = [];
+
+  function resolveSpecifier(node: E.Literal, isStatic = true) {
+    const specifier = node.value;
+    if (typeof specifier !== 'string') return;
+
+    const mapped =
+      importMap && Object.hasOwn(importMap, specifier) ? importMap[specifier] : undefined;
+    const target = mapped ?? specifier;
+    const relative = /^(?:\/|\.\.?\/)/.test(target);
+    if (!relative && !specifiers) return;
+    if (relative && !baseURL) {
+      throw new TypeError(`A baseURL is required to resolve "${target}" from source.`);
+    }
+
+    const url = relative
+      ? new URL(target, baseURL)
+      : new URL(mapped ?? import.meta.resolve(specifier));
+    // Follow mapped component files for metadata, leaving runtime modules like the
+    // playground's worker bundle to the native loader.
+    const discover = relative || (mapped && url.protocol === 'file:');
+    if (isStatic && discover && /\.(?:js|jsx|ts|tsx)$/.test(target)) {
+      dependencies.push(url);
+    }
+    if (specifiers) {
+      const { start, end } = node as E.Literal & { start: number; end: number };
+      specifiers.push({ start, end, url: url.href });
+    }
+  }
 
   // Acorn walks synchronously. Collect imports and definitions in encounter order
   // so we can await each imported module before registering later definitions.
   walkSimple(parseModule(source), {
     ImportDeclaration(node) {
-      const specifier = node.source.value;
-      if (typeof specifier !== 'string' || !/^[./]/.test(specifier)) return;
-
-      if (/\.(?:js|jsx|ts|tsx)$/.test(specifier)) {
-        dependencies.push(new URL(specifier, moduleURL));
-      }
+      resolveSpecifier(node.source);
+    },
+    ExportNamedDeclaration(node) {
+      if (specifiers && node.source) resolveSpecifier(node.source);
+    },
+    ExportAllDeclaration(node) {
+      if (specifiers) resolveSpecifier(node.source);
+    },
+    ImportExpression(node) {
+      if (specifiers && node.source.type === 'Literal') resolveSpecifier(node.source, false);
     },
     ExpressionStatement(node) {
       if (!isCustomElementDefinitionNode(node)) return;
@@ -169,19 +225,44 @@ async function analyzeModule(moduleURL: URL) {
   return { source, dependencies };
 }
 
+async function loadModule(moduleURL: URL) {
+  const contents = await readFile(moduleURL, 'utf-8');
+  const source = await transformModule(moduleURL.pathname.split('.').pop(), contents);
+  return analyzeModule(source, moduleURL);
+}
+
+// A data URL has no directory or package scope. Resolve only module specifiers in
+// the executable copy, keeping the original JavaScript intact for consumers.
+function createSourceModule(
+  source: string,
+  { baseURL, importMap }: RenderFromSourceOptions,
+): SourceModule {
+  const specifiers: ResolvedSpecifier[] = [];
+  const entry = analyzeModule(source, baseURL, specifiers, importMap);
+
+  // Replace from the end so Acorn's source offsets remain valid.
+  for (const { start, end, url } of specifiers.reverse()) {
+    source = source.slice(0, start) + JSON.stringify(url) + source.slice(end);
+  }
+
+  const moduleURL = new URL(`data:text/javascript,${encodeURIComponent(source)}`);
+  return { ...entry, moduleURL };
+}
+
 /**
  * Visit each module once per render. Return its direct imports so an unregistered
  * layout can select them as entries even when they also occur deeper in the graph.
  */
 async function registerDependencies(
-  moduleURL: URL,
+  input: URL | SourceModule,
   definitions: Metadata,
   visited = new Set<string>(),
 ): Promise<URL[]> {
+  const moduleURL = input instanceof URL ? input : input.moduleURL;
   if (visited.has(moduleURL.href)) return [];
   visited.add(moduleURL.href);
 
-  const { source, dependencies } = await analyzeModule(moduleURL);
+  const { source, dependencies } = input instanceof URL ? await loadModule(input) : input;
   const imports: URL[] = [];
 
   for (const dependency of dependencies) {
@@ -232,19 +313,14 @@ async function initializeCustomElement(
   }
 }
 
-// Keep the existing public props contract while checking the implementation as unknown.
-function renderToString(
-  elementURL: URL,
-  wrappingEntryTag?: boolean,
-  props?: any,
-): Promise<RenderResult>;
-async function renderToString(
-  elementURL: URL,
-  wrappingEntryTag = true,
-  props: unknown = {},
+async function renderEntry(
+  entry: URL | SourceModule,
+  wrappingEntryTag: boolean,
+  props: unknown,
 ): Promise<RenderResult> {
   const definitions: Metadata = {};
-  const imports = await registerDependencies(elementURL, definitions);
+  const imports = await registerDependencies(entry, definitions);
+  const elementURL = entry instanceof URL ? entry : entry.moduleURL;
   const component = (await import(elementURL.href)) as ComponentModule;
   const root = component.default;
 
@@ -296,6 +372,32 @@ async function renderToString(
   };
 }
 
+function renderToString(
+  elementURL: URL,
+  wrappingEntryTag = true,
+  props: any = {},
+): Promise<RenderResult> {
+  return renderEntry(elementURL, wrappingEntryTag, props);
+}
+
+/** Compile and execute a trusted component module without writing an entry file. */
+async function renderFromSource(
+  source: string,
+  {
+    extension = 'js',
+    baseURL,
+    importMap,
+    onCompile,
+    wrappingEntryTag = true,
+    props,
+  }: RenderFromSourceOptions = {},
+): Promise<RenderResult> {
+  const javascript = await transformModule(extension, source);
+  onCompile?.(javascript);
+  const entry = createSourceModule(javascript, { baseURL, importMap });
+  return renderEntry(entry, wrappingEntryTag, props);
+}
+
 async function renderFromHTML(html: string, elements: URL[] = []): Promise<HtmlRenderResult> {
   const definitions: Metadata = {};
   const visited = new Set<string>();
@@ -315,4 +417,4 @@ async function renderFromHTML(html: string, elements: URL[] = []): Promise<HtmlR
   };
 }
 
-export { renderToString, renderFromHTML };
+export { renderToString, renderFromHTML, renderFromSource };

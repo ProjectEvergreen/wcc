@@ -16,7 +16,7 @@ export const resolve: ResolveHookSync = (specifier, context, nextResolve) => {
 };
 
 export const load: LoadHookSync = (url, context, nextLoad) => {
-  if (jsxRegex.test(url)) {
+  if (url.startsWith('file:') && jsxRegex.test(url)) {
     // WCC loads transforms on demand. A static import would load the JSX compiler
     // whenever an app preloads wc-compiler/register, even for plain JavaScript.
     // This hook can't await import(), so we use require() only for JSX/TSX.
